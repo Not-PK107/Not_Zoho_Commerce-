@@ -35,11 +35,7 @@ export function Header({ storeTitle = "Zoho Commerce Store" }) {
   const [searchOpen, setSearchOpen] = React.useState(false);
   const [searchValue, setSearchValue] = React.useState("");
 
-  const navLinks = [
-    { href: "/", label: "Home" },
-    { href: "/products", label: "All Products" },
-    { href: "/collections", label: "Collections" },
-  ];
+  const navLinks = [{ href: "/", label: "Home" }];
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -47,7 +43,7 @@ export function Header({ storeTitle = "Zoho Commerce Store" }) {
     setSearchOpen(false);
     setMobileOpen(false);
     if (!q) {
-      router.push("/products");
+      router.push("/");
       return;
     }
     router.push(`/search?q=${encodeURIComponent(q)}`);

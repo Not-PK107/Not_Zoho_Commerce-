@@ -38,8 +38,8 @@ export function StorefrontError({
           <p className="text-xs text-muted-foreground">
             Add your Zoho Commerce India credentials (
             <code>ZOHO_STORE_DOMAIN</code>, <code>ZOHO_CLIENT_ID</code>,{" "}
-            <code>ZOHO_CLIENT_SECRET</code>, <code>ZOHO_REFRESH_TOKEN</code>,
-            and <code>SESSION_SECRET</code>) to <code>.env.local</code> and
+            <code>ZOHO_CLIENT_SECRET</code>, and{" "}
+            <code>ZOHO_REFRESH_TOKEN</code>) to <code>.env.local</code> and
             restart the server.
           </p>
         )}

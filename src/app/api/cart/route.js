@@ -18,7 +18,7 @@ export async function GET() {
       : null;
 
     const response = NextResponse.json({ cart, hostedCheckoutUrl });
-    if (sessionUpdates && process.env.SESSION_SECRET?.length >= 16) {
+    if (sessionUpdates) {
       applyStoreSessionCookie(response, sessionUpdates);
     }
     return response;

@@ -4,6 +4,20 @@ import { getServerEnv } from "@/lib/env";
 
 const COOKIE_NAME = "zc_store_session";
 const MAX_AGE_SECONDS = 60 * 60 * 24 * 14; // 14 days
+const globalForSession = globalThis;
+
+function resolveSessionSecret() {
+  const { sessionSecret } = getServerEnv();
+  if (sessionSecret && sessionSecret.length >= 16) {
+    return sessionSecret;
+  }
+  if (!globalForSession.__zcStoreFallbackSecret) {
+    globalForSession.__zcStoreFallbackSecret = crypto
+      .randomBytes(32)
+      .toString("hex");
+  }
+  return globalForSession.__zcStoreFallbackSecret;
+}
 
 function deriveKey(secret) {
   return crypto.createHash("sha256").update(secret, "utf8").digest();
@@ -46,26 +60,18 @@ function decryptPayload(token, secret) {
  * Reads and decrypts the current server-side storefront session from httpOnly cookies.
  */
 export async function getStoreSession() {
-  const { sessionSecret } = getServerEnv();
-  if (!sessionSecret || sessionSecret.length < 16) {
-    return {};
-  }
+  const secret = resolveSessionSecret();
   const cookieStore = await cookies();
   const raw = cookieStore.get(COOKIE_NAME)?.value;
   if (!raw) return {};
-  return decryptPayload(raw, sessionSecret) || {};
+  return decryptPayload(raw, secret) || {};
 }
 
 /**
  * Encrypts and persists updated session fields onto a NextResponse (or cookies()).
  */
 export function applyStoreSessionCookie(response, sessionData) {
-  const { sessionSecret } = getServerEnv();
-  if (!sessionSecret || sessionSecret.length < 16) {
-    throw new Error(
-      "SESSION_SECRET is missing or shorter than 16 characters. Configure SESSION_SECRET in .env.local."
-    );
-  }
+  const secret = resolveSessionSecret();
 
   const sanitized = {
     cartId: sessionData.cartId || null,
@@ -76,7 +82,7 @@ export function applyStoreSessionCookie(response, sessionData) {
     updatedAt: Date.now(),
   };
 
-  const token = encryptPayload(sanitized, sessionSecret);
+  const token = encryptPayload(sanitized, secret);
   response.cookies.set(COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: "lax",

@@ -23,9 +23,7 @@ export async function DELETE() {
   try {
     const session = await getStoreSession();
     const response = NextResponse.json({ authenticated: false, user: null });
-    if (process.env.SESSION_SECRET?.length >= 16) {
-      applyStoreSessionCookie(response, { ...session, portalCookies: null });
-    }
+    applyStoreSessionCookie(response, { ...session, portalCookies: null });
     return response;
   } catch (error) {
     return apiErrorResponse(error, "Failed to sign out.");

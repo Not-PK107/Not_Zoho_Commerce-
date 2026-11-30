@@ -29,7 +29,7 @@ export function apiErrorResponse(error, fallbackMessage = "An unexpected error o
     );
   }
 
-  if (error?.clearedSession && process.env.SESSION_SECRET?.length >= 16) {
+  if (error?.clearedSession) {
     applyStoreSessionCookie(response, error.clearedSession);
   }
 

@@ -11,7 +11,7 @@ export async function GET(request) {
     const verification = await verifyOrderById(orderId, session);
     const response = NextResponse.json(verification);
 
-    if (verification.verified && process.env.SESSION_SECRET?.length >= 16) {
+    if (verification.verified) {
       applyStoreSessionCookie(response, {
         ...session,
         cartId: null,

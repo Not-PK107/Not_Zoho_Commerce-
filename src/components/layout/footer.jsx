@@ -4,13 +4,12 @@ import { Separator } from "@/components/ui/separator";
 export function Footer({
   storeTitle = "Zoho Commerce Store",
   storeDescription = "",
-  categories = [],
 }) {
   return (
     <footer className="storefront-surface-footer border-t border-border">
       <div className="storefront-container py-12 lg:py-16">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
-          <div className="space-y-3 md:col-span-5">
+          <div className="space-y-3 md:col-span-6">
             <Link
               href="/"
               className="font-heading inline-flex items-center gap-2 text-base font-semibold tracking-tight"
@@ -26,8 +25,8 @@ export function Footer({
             </p>
           </div>
 
-          <div className="space-y-3 md:col-span-2">
-            <h3 className="storefront-kicker">Catalogue</h3>
+          <div className="space-y-3 md:col-span-3">
+            <h3 className="storefront-kicker">Store</h3>
             <ul className="space-y-2 text-sm">
               <li>
                 <Link
@@ -39,77 +38,32 @@ export function Footer({
               </li>
               <li>
                 <Link
-                  href="/products"
-                  className="text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  All Products
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/collections"
-                  className="text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  Collections
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/products?sort=newest"
-                  className="text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  Latest Releases
-                </Link>
-              </li>
-              <li>
-                <Link
                   href="/search"
                   className="text-muted-foreground transition-colors hover:text-foreground"
                 >
                   Search Catalog
                 </Link>
               </li>
+              <li>
+                <Link
+                  href="/cart"
+                  className="text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  Shopping Bag
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/checkout"
+                  className="text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  Checkout
+                </Link>
+              </li>
             </ul>
           </div>
 
           <div className="space-y-3 md:col-span-3">
-            <h3 className="storefront-kicker">Categories</h3>
-            <ul className="space-y-2 text-sm">
-              {categories.length > 0 ? (
-                categories.slice(0, 5).map((cat) => (
-                  <li key={cat.categoryId}>
-                    <Link
-                      href={`/categories/${cat.categoryId}`}
-                      className="text-muted-foreground transition-colors hover:text-foreground"
-                    >
-                      {cat.name}
-                    </Link>
-                  </li>
-                ))
-              ) : (
-                <>
-                  <li>
-                    <Link
-                      href="/products?sort=price_asc"
-                      className="text-muted-foreground transition-colors hover:text-foreground"
-                    >
-                      Price: Low to High
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      href="/products?sort=price_desc"
-                      className="text-muted-foreground transition-colors hover:text-foreground"
-                    >
-                      Price: High to Low
-                    </Link>
-                  </li>
-                </>
-              )}
-            </ul>
-          </div>
-
-          <div className="space-y-3 md:col-span-2">
             <h3 className="storefront-kicker">Account</h3>
             <ul className="space-y-2 text-sm">
               <li>
@@ -130,18 +84,10 @@ export function Footer({
               </li>
               <li>
                 <Link
-                  href="/cart"
+                  href="/account/signup"
                   className="text-muted-foreground transition-colors hover:text-foreground"
                 >
-                  Shopping Bag
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/checkout"
-                  className="text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  Checkout
+                  Create Account
                 </Link>
               </li>
             </ul>

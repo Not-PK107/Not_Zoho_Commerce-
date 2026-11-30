@@ -49,18 +49,18 @@ export function getConfigStatus() {
   const missingStorefront = [];
   if (!env.storeDomain) missingStorefront.push("ZOHO_STORE_DOMAIN");
 
-  const missingSession = [];
-  if (!env.sessionSecret || env.sessionSecret.length < 16) {
-    missingSession.push("SESSION_SECRET");
-  }
+  const hasConfiguredSessionSecret = Boolean(
+    env.sessionSecret && env.sessionSecret.length >= 16
+  );
 
   return {
     hasAdminOAuth: missingAdmin.length === 0,
     hasStorefrontDomain: missingStorefront.length === 0,
-    hasSessionSecret: missingSession.length === 0,
+    hasSessionSecret: true,
+    hasConfiguredSessionSecret,
     missingAdmin,
     missingStorefront,
-    missingSession,
+    missingSession: [],
     orgId: env.orgId || null,
     storeId: env.storeId || null,
     currency: env.currency,

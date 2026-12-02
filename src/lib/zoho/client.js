@@ -170,8 +170,7 @@ export async function resolveStoreDomain() {
     try {
       const sitesData = await zohoAdminFetch("/zs-site/api/v1/index/sites");
       const sites = sitesData?.my_sites || sitesData?.sites || [];
-      const matched =
-        sites.find((s) => String(s.zsite_id) === String(env.storeId)) || sites[0];
+      const matched = sites[0];
       const domain = (matched?.primary_domain || matched?.domain_name || "")
         .replace(/^https?:\/\//i, "")
         .replace(/\/+$/, "");

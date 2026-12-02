@@ -12,14 +12,8 @@ export function getServerEnv() {
     process.env.ZOHO_COMMERCE_BASE_URL || "https://commerce.zoho.in"
   ).replace(/\/+$/, "");
 
-  const featuredCollectionIds = (process.env.ZOHO_FEATURED_COLLECTION_IDS || "")
-    .split(",")
-    .map((id) => id.trim())
-    .filter(Boolean);
-
   return {
     orgId: (process.env.ZOHO_ORG_ID || "").trim(),
-    storeId: (process.env.ZOHO_STORE_ID || "").trim(),
     storeDomain: (process.env.ZOHO_STORE_DOMAIN || "")
       .trim()
       .replace(/^https?:\/\//i, "")
@@ -30,7 +24,6 @@ export function getServerEnv() {
     clientId: (process.env.ZOHO_CLIENT_ID || "").trim(),
     clientSecret: (process.env.ZOHO_CLIENT_SECRET || "").trim(),
     refreshToken: (process.env.ZOHO_REFRESH_TOKEN || "").trim(),
-    featuredCollectionIds,
     sessionSecret: (process.env.SESSION_SECRET || "").trim(),
   };
 }
@@ -59,7 +52,6 @@ export function getConfigStatus() {
     missingStorefront,
     missingSession: [],
     orgId: env.orgId || null,
-    storeId: env.storeId || null,
     currency: env.currency,
   };
 }

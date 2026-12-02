@@ -74,7 +74,6 @@ Populate `.env.local` with your store configuration:
 
 ```env
 ZOHO_ORG_ID=your_zoho_organization_id
-ZOHO_STORE_ID=your_zoho_store_id
 ZOHO_STORE_DOMAIN=yourstore.zohostore.in
 ZOHO_CURRENCY=INR
 ZOHO_ACCOUNTS_BASE_URL=https://accounts.zoho.in
@@ -85,13 +84,11 @@ ZOHO_REFRESH_TOKEN=your_zoho_refresh_token
 | Variable | Required | Scope | Description |
 | --- | --- | --- | --- |
 | `ZOHO_ORG_ID` | Yes | Server-only | Zoho Commerce organization ID. |
-| `ZOHO_STORE_ID` | Recommended | Server-only | Zoho Commerce store ID. |
 | `ZOHO_STORE_DOMAIN` | Yes | Server-only | Published Zoho Commerce storefront domain (e.g. `yourstore.zohostore.in`, without protocol). |
 | `ZOHO_CURRENCY` | No | Server-only | Store currency code (defaults to `INR`). |
 | `ZOHO_ACCOUNTS_BASE_URL` | No | Server-only | Zoho OAuth base URL (defaults to `https://accounts.zoho.in`). |
 | `ZOHO_COMMERCE_BASE_URL` | No | Server-only | Zoho Commerce base URL (defaults to `https://commerce.zoho.in`). |
 | `ZOHO_REFRESH_TOKEN` | Yes | Server-only | Zoho OAuth 2.0 refresh token (`ZohoCommerce.items.READ,ZohoCommerce.salesorders.READ`). |
-| `ZOHO_FEATURED_COLLECTION_IDS` | No | Server-only | Optional comma-separated collection IDs if using `/collections`. |
 | `SESSION_SECRET` | No | Server-only | Optional secret (16+ chars) to encrypt `zc_store_session`; auto-generated in memory if omitted (recommended for production persistence across restarts). |
 
 ### 3. Run the Development Server
@@ -193,7 +190,6 @@ npm run start
 
 - **Styling & Theme Tokens:** Design tokens and surface utilities (`storefront-container`, `storefront-surface-hero`, `storefront-shadow-card`, dark mode variables) live in `src/app/globals.css` and integrate with `components.json` (`base-sera` preset, `stone` base color).
 - **Zoho Image Domains:** `next.config.mjs` allows remote images from `*.zohoecommerce.in`, `*.zohoecommerce.com`, `*.zohostore.com`, `*.zohostore.in`, `*.zohostatic.com`, `*.zohostatic.in`, `commerce.zoho.in`, and `commerce.zoho.com`, with `unoptimized` set on storefront product images for custom Zoho store domains.
-- **Optional Collections:** `ZOHO_FEATURED_COLLECTION_IDS` can hold comma-separated Zoho Commerce collection IDs when using the `/collections` route.
 
 ---
 

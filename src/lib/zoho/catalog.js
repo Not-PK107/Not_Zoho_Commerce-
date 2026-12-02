@@ -338,22 +338,3 @@ export async function getCollectionById(collectionId) {
     sortByOptions: raw.sort_by_options || [],
   };
 }
-
-/**
- * Fetches configured featured collections (ZOHO_FEATURED_COLLECTION_IDS).
- * Zoho Commerce does not provide a list-all collections API.
- */
-export async function listFeaturedCollections() {
-  const env = getServerEnv();
-  if (env.featuredCollectionIds.length === 0) {
-    return [];
-  }
-
-  const results = await Promise.allSettled(
-    env.featuredCollectionIds.map((id) => getCollectionById(id))
-  );
-
-  return results
-    .filter((r) => r.status === "fulfilled")
-    .map((r) => r.value);
-}

@@ -80,7 +80,6 @@ ZOHO_CURRENCY=INR
 ZOHO_ACCOUNTS_BASE_URL=https://accounts.zoho.in
 ZOHO_COMMERCE_BASE_URL=https://commerce.zoho.in
 ZOHO_REFRESH_TOKEN=your_zoho_refresh_token
-NEXT_PUBLIC_SITE_URL=Your-site-URL
 ```
 
 | Variable | Required | Scope | Description |
@@ -94,7 +93,6 @@ NEXT_PUBLIC_SITE_URL=Your-site-URL
 | `ZOHO_REFRESH_TOKEN` | Yes | Server-only | Zoho OAuth 2.0 refresh token (`ZohoCommerce.items.READ,ZohoCommerce.salesorders.READ`). |
 | `ZOHO_FEATURED_COLLECTION_IDS` | No | Server-only | Optional comma-separated collection IDs if using `/collections`. |
 | `SESSION_SECRET` | No | Server-only | Optional secret (16+ chars) to encrypt `zc_store_session`; auto-generated in memory if omitted (recommended for production persistence across restarts). |
-| `NEXT_PUBLIC_SITE_URL` | No | Public | Public application origin (defaults to `Your-site-URL` / `http://localhost:3000`). Contains no secrets. |
 
 ### 3. Run the Development Server
 

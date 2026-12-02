@@ -32,9 +32,6 @@ export function getServerEnv() {
     refreshToken: (process.env.ZOHO_REFRESH_TOKEN || "").trim(),
     featuredCollectionIds,
     sessionSecret: (process.env.SESSION_SECRET || "").trim(),
-    siteUrl: (
-      process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"
-    ).replace(/\/+$/, ""),
   };
 }
 

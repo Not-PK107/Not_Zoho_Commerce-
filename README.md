@@ -126,8 +126,7 @@ npm run start
 - **Multi-Step Checkout (`/checkout`):** Validated contact and shipping address form with Zoho country/state hydration, delivery method selection, promotional coupon application, online **Zoho SecurePay** gateway redirect, and offline/COD order completion.
 - **Order Return Views (`/checkout/success`, `/checkout/cancel`):** Server-side order verification (`verifyOrderById`) and automatic session cart cleanup (`ClearCartOnSuccess`) after completed orders.
 
-### Customer Account & Portal
-- **Account & Orders (`/account`, `/account/login`, `/account/signup`, `/account/orders/[id]`):** Integrates with Zoho Storefront Portal for customer sign-in, registration, profile details, and order history.
+
 
 ---
 

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { parseJsonResponse } from "@/lib/format";
 
 const CartContext = React.createContext(null);
 
@@ -41,10 +42,13 @@ export function CartProvider({ children }) {
         setError(null);
         try {
           const res = await fetch("/api/cart", { cache: "no-store" });
-          const data = await res.json();
+          const data = await parseJsonResponse(res);
           if (!res.ok) {
             if (!data?.error?.isConfigError) {
-              setError(data?.error?.message || "Unable to load cart.");
+              setError(
+                data?.error?.message ||
+                  `Unable to load cart (HTTP ${res.status}).`
+              );
             }
             return;
           }
@@ -63,11 +67,14 @@ export function CartProvider({ children }) {
     enqueue(async () => {
       try {
         const res = await fetch("/api/cart", { cache: "no-store" });
-        const data = await res.json();
+        const data = await parseJsonResponse(res);
         if (cancelled) return;
         if (!res.ok) {
           if (!data?.error?.isConfigError) {
-            setError(data?.error?.message || "Unable to load cart.");
+            setError(
+              data?.error?.message ||
+                `Unable to load cart (HTTP ${res.status}).`
+            );
           }
           return;
         }
@@ -98,9 +105,11 @@ export function CartProvider({ children }) {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(payload),
           });
-          const data = await res.json();
+          const data = await parseJsonResponse(res);
           if (!res.ok) {
-            const msg = data?.error?.message || "Could not update cart.";
+            const msg =
+              data?.error?.message ||
+              `Could not update cart (HTTP ${res.status}).`;
             if (String(data?.error?.code || "") === "253916") {
               setCart(EMPTY_CART);
             }

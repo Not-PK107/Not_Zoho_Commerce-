@@ -232,6 +232,43 @@ describe("Zoho catalog service", () => {
     expect(skuRes.products.map((p) => p.productId)).toEqual(["20"]);
   });
 
+  it("listCatalogProducts paginates across multiple Admin API pages when has_more_page is true", async () => {
+    getConfigStatus.mockReturnValue({
+      hasAdminOAuth: true,
+      hasStorefrontDomain: false,
+    });
+    zohoAdminFetch.mockImplementation(async (url) => {
+      if (url.startsWith("/store/api/v1/products?page=1")) {
+        return {
+          products: [{ product_id: "p1", name: "Item 1", variants: [{ variant_id: "v1" }] }],
+          page_context: { has_more_page: true },
+        };
+      }
+      if (url.startsWith("/store/api/v1/products?page=2")) {
+        return {
+          products: [{ product_id: "p2", name: "Item 2", variants: [{ variant_id: "v2" }] }],
+          page_context: { has_more_page: false },
+        };
+      }
+      if (url.startsWith("/store/api/v1/variants?page=1")) {
+        return {
+          variants: [{ variant_id: "v1", stock_available: 4 }],
+          page_context: { has_more_page: true },
+        };
+      }
+      return {
+        variants: [{ variant_id: "v2", stock_available: 9 }],
+        page_context: { has_more_page: false },
+      };
+    });
+
+    const res = await listCatalogProducts();
+    expect(res.products.map((p) => [p.productId, p.stockAvailable])).toEqual([
+      ["p1", 4],
+      ["p2", 9],
+    ]);
+  });
+
   it("listCatalogProducts falls back to Storefront category or throws 503 when unconfigured", async () => {
     getConfigStatus.mockReturnValue({
       hasAdminOAuth: false,

@@ -96,13 +96,20 @@ describe("handleSessionMutation", () => {
     expect(res.cookies.get("zc_store_session")).toBeDefined();
   });
 
-  it("returns formatted error response when JSON parsing or handler throws", async () => {
+  it("returns 400 INVALID_JSON when request body is malformed JSON", async () => {
     const badReq = new Request("http://localhost/api/test", {
       method: "POST",
       body: "not-json",
     });
 
     const res = await handleSessionMutation(badReq, async () => ({}), "Bad input");
-    expect(res.status).toBe(500);
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({
+      error: {
+        message: "Invalid JSON request body.",
+        code: "INVALID_JSON",
+        isConfigError: false,
+      },
+    });
   });
 });

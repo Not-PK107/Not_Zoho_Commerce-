@@ -11,6 +11,15 @@ function resolveSessionSecret() {
   if (sessionSecret && sessionSecret.length >= 16) {
     return sessionSecret;
   }
+  if (
+    process.env.NODE_ENV === "production" &&
+    !globalForSession.__zcWarnedMissingSecret
+  ) {
+    globalForSession.__zcWarnedMissingSecret = true;
+    console.warn(
+      "[Session] SESSION_SECRET is unset or shorter than 16 characters; using an ephemeral in-memory secret."
+    );
+  }
   if (!globalForSession.__zcStoreFallbackSecret) {
     globalForSession.__zcStoreFallbackSecret = crypto
       .randomBytes(32)
@@ -63,8 +72,18 @@ export async function getStoreSession() {
   const secret = resolveSessionSecret();
   const cookieStore = await cookies();
   const raw = cookieStore.get(COOKIE_NAME)?.value;
-  if (!raw) return {};
-  return decryptPayload(raw, secret) || {};
+  const session = (raw ? decryptPayload(raw, secret) : null) || {};
+
+  // When deployed on the same origin as Zoho Portal, bridge Zoho's portal cookies automatically.
+  if (!session.portalCookies) {
+    const iamadt = cookieStore.get("_iamadt_client_portalId")?.value;
+    const iambdt = cookieStore.get("_iambdt_client_portalId")?.value;
+    if (iamadt && iambdt) {
+      session.portalCookies = { iamadt, iambdt };
+    }
+  }
+
+  return session;
 }
 
 /**

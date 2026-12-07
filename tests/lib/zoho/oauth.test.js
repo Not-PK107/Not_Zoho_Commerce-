@@ -146,5 +146,14 @@ describe("Zoho OAuth token manager", () => {
       code: "ZOHO_OAUTH_REFRESH_FAILED",
       status: 502,
     });
+
+    const timeoutErr = Object.assign(new Error("The operation timed out."), {
+      name: "TimeoutError",
+    });
+    global.fetch = vi.fn().mockRejectedValueOnce(timeoutErr);
+    await expect(getAccessToken()).rejects.toMatchObject({
+      code: "ZOHO_TIMEOUT",
+      status: 504,
+    });
   });
 });

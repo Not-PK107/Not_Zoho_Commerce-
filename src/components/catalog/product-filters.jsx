@@ -32,12 +32,20 @@ export function ProductFilters({
   const currentSort = searchParams.get("sort") || "featured";
   const currentCategory = searchParams.get("categoryId") || "all";
   const currentInStock = searchParams.get("inStockOnly") === "true";
-  const [minPrice, setMinPrice] = React.useState(
-    searchParams.get("minPrice") || ""
-  );
-  const [maxPrice, setMaxPrice] = React.useState(
-    searchParams.get("maxPrice") || ""
-  );
+  const urlMinPrice = searchParams.get("minPrice") || "";
+  const urlMaxPrice = searchParams.get("maxPrice") || "";
+  const [minPrice, setMinPrice] = React.useState(urlMinPrice);
+  const [maxPrice, setMaxPrice] = React.useState(urlMaxPrice);
+
+  const [prevUrlPrices, setPrevUrlPrices] = React.useState({
+    min: urlMinPrice,
+    max: urlMaxPrice,
+  });
+  if (prevUrlPrices.min !== urlMinPrice || prevUrlPrices.max !== urlMaxPrice) {
+    setPrevUrlPrices({ min: urlMinPrice, max: urlMaxPrice });
+    setMinPrice(urlMinPrice);
+    setMaxPrice(urlMaxPrice);
+  }
 
   const pushParams = React.useCallback(
     (updates) => {
@@ -64,7 +72,22 @@ export function ProductFilters({
 
   const handlePriceApply = (e) => {
     e.preventDefault();
-    pushParams({ minPrice, maxPrice });
+    const parsedMin = minPrice !== "" ? Math.max(0, Number(minPrice)) : null;
+    const parsedMax = maxPrice !== "" ? Math.max(0, Number(maxPrice)) : null;
+    const validMin = parsedMin !== null && Number.isFinite(parsedMin) ? parsedMin : null;
+    const validMax = parsedMax !== null && Number.isFinite(parsedMax) ? parsedMax : null;
+
+    if (validMin !== null && validMax !== null && validMin > validMax) {
+      setMinPrice(String(validMax));
+      setMaxPrice(String(validMin));
+      pushParams({ minPrice: validMax, maxPrice: validMin });
+      return;
+    }
+
+    pushParams({
+      minPrice: validMin !== null ? validMin : "",
+      maxPrice: validMax !== null ? validMax : "",
+    });
   };
 
   const handleReset = () => {

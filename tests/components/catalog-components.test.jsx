@@ -273,6 +273,29 @@ describe("ProductFilters", () => {
     await user.click(screen.getByRole("button", { name: "Reset" }));
     expect(mockPush).toHaveBeenLastCalledWith("/products?q=linen");
   });
+
+  it("syncs price inputs when URL searchParams change and swaps inverted min/max", async () => {
+    const user = userEvent.setup();
+    mockSearchParams = new URLSearchParams("minPrice=100&maxPrice=500");
+
+    const { rerender } = render(<ProductFilters basePath="/products" />);
+    expect(screen.getByLabelText("Minimum price")).toHaveValue(100);
+    expect(screen.getByLabelText("Maximum price")).toHaveValue(500);
+
+    // Simulate external navigation clearing filters
+    mockSearchParams = new URLSearchParams();
+    rerender(<ProductFilters basePath="/products" />);
+    expect(screen.getByLabelText("Minimum price")).toHaveValue(null);
+    expect(screen.getByLabelText("Maximum price")).toHaveValue(null);
+
+    // Inverted min/max automatically swaps
+    await user.type(screen.getByLabelText("Minimum price"), "900");
+    await user.type(screen.getByLabelText("Maximum price"), "200");
+    await user.click(screen.getByRole("button", { name: "Apply" }));
+    expect(mockPush).toHaveBeenLastCalledWith(
+      "/products?minPrice=200&maxPrice=900"
+    );
+  });
 });
 
 describe("ClearCartOnSuccess", () => {

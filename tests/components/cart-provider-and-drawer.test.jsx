@@ -251,4 +251,23 @@ describe("CartProvider and CartDrawer", () => {
     await user.click(screen.getByRole("button", { name: "Remove Linen Shirt" }));
     expect(await screen.findByText("Your bag is empty")).toBeInTheDocument();
   });
+
+  it("surfaces HTTP status fallback when server returns non-JSON 502 HTML", async () => {
+    global.fetch = vi.fn().mockResolvedValueOnce(
+      new Response("<html>502 Bad Gateway</html>", { status: 502 })
+    );
+
+    render(
+      <CartProvider>
+        <CartHarness />
+      </CartProvider>
+    );
+
+    await waitFor(() =>
+      expect(screen.getByTestId("loading")).toHaveTextContent("false")
+    );
+    expect(screen.getByTestId("error")).toHaveTextContent(
+      "Unable to load cart (HTTP 502)."
+    );
+  });
 });

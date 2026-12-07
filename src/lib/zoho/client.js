@@ -1,8 +1,29 @@
 import { getConfigStatus, getServerEnv } from "@/lib/env";
 import { getAccessToken, invalidateAccessToken } from "@/lib/zoho/oauth";
 
+const ZOHO_FETCH_TIMEOUT_MS = 15_000;
+const CDN_SNIFF_TIMEOUT_MS = 5_000;
+const CDN_FALLBACK_TTL_MS = 60_000;
+
 let resolvedStoreDomainCache = null;
 let resolvedCdnBaseCache = null;
+
+async function fetchWithTimeout(url, init = {}, timeoutMs = ZOHO_FETCH_TIMEOUT_MS) {
+  try {
+    return await fetch(url, {
+      ...init,
+      signal: init.signal || AbortSignal.timeout(timeoutMs),
+    });
+  } catch (err) {
+    if (err?.name === "TimeoutError" || err?.name === "AbortError") {
+      throw new ZohoApiError("Zoho Commerce request timed out.", {
+        status: 504,
+        code: "ZOHO_TIMEOUT",
+      });
+    }
+    throw err;
+  }
+}
 
 export class ZohoApiError extends Error {
   constructor(
@@ -195,14 +216,18 @@ export async function resolveStoreDomain() {
  * document images still load even when the hosted Zoho storefront returns 503/blocked.
  */
 export async function resolveCdnAssetBase() {
-  if (resolvedCdnBaseCache) {
-    return resolvedCdnBaseCache;
+  if (
+    resolvedCdnBaseCache &&
+    (resolvedCdnBaseCache.expiresAt === null ||
+      Date.now() < resolvedCdnBaseCache.expiresAt)
+  ) {
+    return resolvedCdnBaseCache.value;
   }
 
   const env = getServerEnv();
   if (env.cdnAssetBase) {
-    resolvedCdnBaseCache = env.cdnAssetBase;
-    return resolvedCdnBaseCache;
+    resolvedCdnBaseCache = { value: env.cdnAssetBase, expiresAt: null };
+    return env.cdnAssetBase;
   }
 
   if (!env.orgId) {
@@ -218,7 +243,11 @@ export async function resolveCdnAssetBase() {
 
   if (storeDomain) {
     try {
-      const res = await fetch(`https://${storeDomain}/`, { cache: "no-store" });
+      const res = await fetchWithTimeout(
+        `https://${storeDomain}/`,
+        { cache: "no-store" },
+        CDN_SNIFF_TIMEOUT_MS
+      );
       if (res.ok) {
         const html = await res.text();
         const pattern = new RegExp(
@@ -227,17 +256,21 @@ export async function resolveCdnAssetBase() {
         );
         const match = html.match(pattern);
         if (match?.[0]) {
-          resolvedCdnBaseCache = match[0];
-          return resolvedCdnBaseCache;
+          resolvedCdnBaseCache = { value: match[0], expiresAt: null };
+          return match[0];
         }
       }
     } catch {
-      // Fall back to default Zoho Commerce CDN base below.
+      // Fall back to default Zoho Commerce CDN base briefly below.
     }
   }
 
-  resolvedCdnBaseCache = `https://lyra.zohoecommerce.com/${env.orgId}`;
-  return resolvedCdnBaseCache;
+  const fallback = `https://lyra.zohoecommerce.com/${env.orgId}`;
+  resolvedCdnBaseCache = {
+    value: fallback,
+    expiresAt: Date.now() + CDN_FALLBACK_TTL_MS,
+  };
+  return fallback;
 }
 
 /**
@@ -264,12 +297,17 @@ export async function zohoAdminFetch(path, options = {}) {
     }
 
     const url = `${env.commerceBaseUrl}${path}`;
-    const response = await fetch(url, {
-      method: options.method || "GET",
-      headers,
-      body: options.body ? JSON.stringify(options.body) : undefined,
-      cache: options.cache || "no-store",
-    });
+    const response = await fetchWithTimeout(
+      url,
+      {
+        method: options.method || "GET",
+        headers,
+        body: options.body ? JSON.stringify(options.body) : undefined,
+        cache: options.cache || "no-store",
+        signal: options.signal,
+      },
+      options.timeoutMs
+    );
 
     return response;
   };
@@ -317,12 +355,17 @@ export async function zohoStorefrontFetch(path, options = {}) {
     : env.commerceBaseUrl;
   const url = `${baseUrl}${path}`;
 
-  const response = await fetch(url, {
-    method: options.method || "GET",
-    headers,
-    body: options.body ? JSON.stringify(options.body) : undefined,
-    cache: options.cache || "no-store",
-  });
+  const response = await fetchWithTimeout(
+    url,
+    {
+      method: options.method || "GET",
+      headers,
+      body: options.body ? JSON.stringify(options.body) : undefined,
+      cache: options.cache || "no-store",
+      signal: options.signal,
+    },
+    options.timeoutMs
+  );
 
   const newCookies = parseSetCookieHeaders(response.headers);
   const updatedCookieMap = { ...mergedCookies, ...newCookies };
@@ -364,12 +407,17 @@ export async function zohoPortalFetch(path, portalCookies, options = {}) {
   }
 
   const url = `https://${storeDomain}${path}`;
-  const response = await fetch(url, {
-    method: options.method || "GET",
-    headers,
-    body: options.body ? JSON.stringify(options.body) : undefined,
-    cache: options.cache || "no-store",
-  });
+  const response = await fetchWithTimeout(
+    url,
+    {
+      method: options.method || "GET",
+      headers,
+      body: options.body ? JSON.stringify(options.body) : undefined,
+      cache: options.cache || "no-store",
+      signal: options.signal,
+    },
+    options.timeoutMs
+  );
 
   const data = await parseJsonSafe(response);
   checkZohoResponseErrors(response, data);

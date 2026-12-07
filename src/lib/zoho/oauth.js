@@ -1,5 +1,7 @@
 import { getServerEnv, getConfigStatus } from "@/lib/env";
 
+const OAUTH_TIMEOUT_MS = 15_000;
+
 let cachedToken = null;
 let cachedExpiresAt = 0;
 let inFlightRefresh = null;
@@ -48,14 +50,27 @@ export async function getAccessToken({ forceRefresh = false } = {}) {
       refresh_token: env.refreshToken,
     });
 
-    const response = await fetch(tokenUrl, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded",
-      },
-      body: body.toString(),
-      cache: "no-store",
-    });
+    let response;
+    try {
+      response = await fetch(tokenUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
+        body: body.toString(),
+        cache: "no-store",
+        signal: AbortSignal.timeout(OAUTH_TIMEOUT_MS),
+      });
+    } catch (err) {
+      invalidateAccessToken();
+      if (err?.name === "TimeoutError" || err?.name === "AbortError") {
+        const timeoutErr = new Error("Zoho OAuth token request timed out.");
+        timeoutErr.code = "ZOHO_TIMEOUT";
+        timeoutErr.status = 504;
+        throw timeoutErr;
+      }
+      throw err;
+    }
 
     let data = null;
     try {

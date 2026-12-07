@@ -42,7 +42,15 @@ export function apiErrorResponse(error, fallbackMessage = "An unexpected error o
  */
 export async function handleSessionMutation(request, handler, fallbackMessage) {
   try {
-    const body = await request.json();
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      throw new ZohoApiError("Invalid JSON request body.", {
+        status: 400,
+        code: "INVALID_JSON",
+      });
+    }
     const session = await getStoreSession();
     const { payload, sessionUpdates } = await handler(body, session);
 

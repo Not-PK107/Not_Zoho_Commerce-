@@ -8,6 +8,11 @@ export async function GET() {
       status.hasAdminOAuth &&
       status.hasStorefrontDomain &&
       status.hasSessionSecret,
-    config: status,
+    checks: {
+      adminOAuth: status.hasAdminOAuth,
+      storefrontDomain: status.hasStorefrontDomain,
+      sessionSecretConfigured: status.hasConfiguredSessionSecret,
+    },
+    currency: status.currency,
   });
 }

@@ -3,6 +3,7 @@ import {
   calculateDiscountPercent,
   formatCurrency,
   isCartItemMaxReached,
+  parseJsonResponse,
   stripHtml,
 } from "@/lib/format";
 
@@ -97,5 +98,23 @@ describe("isCartItemMaxReached", () => {
     expect(
       isCartItemMaxReached({ quantity: 3, stockAvailable: null, maximumOrderQuantity: 3 })
     ).toBe(true);
+  });
+});
+
+describe("parseJsonResponse", () => {
+  it("parses valid JSON and returns null on empty or non-JSON responses", async () => {
+    expect(
+      await parseJsonResponse(
+        new Response(JSON.stringify({ ok: true }), { status: 200 })
+      )
+    ).toEqual({ ok: true });
+    expect(await parseJsonResponse(new Response(null, { status: 204 }))).toBeNull();
+    expect(await parseJsonResponse(new Response("", { status: 200 }))).toBeNull();
+    expect(
+      await parseJsonResponse(new Response("<html>502 Bad Gateway</html>", { status: 502 }))
+    ).toBeNull();
+    expect(
+      await parseJsonResponse({ json: async () => ({ legacy: 1 }) })
+    ).toEqual({ legacy: 1 });
   });
 });

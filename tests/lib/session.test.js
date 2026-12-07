@@ -123,10 +123,25 @@ describe("session cookie encryption and management", () => {
     expect(await getStoreSession()).toEqual({});
   });
 
-  it("respects production secure flag when setting session cookie", async () => {
+  it("respects production secure flag and warns once if SESSION_SECRET is short", async () => {
     process.env.NODE_ENV = "production";
+    process.env.SESSION_SECRET = "short";
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+
     const response = createMockResponse();
     applyStoreSessionCookie(response, { cartId: "c1" });
     expect(response.setCalls[0].options.secure).toBe(true);
+    expect(warnSpy).toHaveBeenCalledTimes(1);
+    warnSpy.mockRestore();
+  });
+
+  it("bridges same-origin Zoho portal cookies when session.portalCookies is absent", async () => {
+    cookieJar.set("_iamadt_client_portalId", "iam_1");
+    cookieJar.set("_iambdt_client_portalId", "iamb_2");
+    const session = await getStoreSession();
+    expect(session.portalCookies).toEqual({
+      iamadt: "iam_1",
+      iambdt: "iamb_2",
+    });
   });
 });

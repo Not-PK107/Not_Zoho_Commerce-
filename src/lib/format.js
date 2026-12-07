@@ -48,3 +48,18 @@ export function isCartItemMaxReached(item) {
       item.quantity >= item.maximumOrderQuantity)
   );
 }
+
+export async function parseJsonResponse(response) {
+  if (typeof response?.text !== "function") {
+    return typeof response?.json === "function"
+      ? response.json().catch(() => null)
+      : null;
+  }
+  const text = await response.text();
+  if (!text) return null;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}

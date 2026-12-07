@@ -122,16 +122,44 @@ describe("Zoho client utilities and fetchers", () => {
     );
 
     vi.resetModules();
-    global.fetch = vi.fn().mockRejectedValueOnce(new Error("blocked"));
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-07T10:00:00Z"));
+    global.fetch = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("blocked"))
+      .mockResolvedValueOnce({
+        ok: true,
+        text: async () =>
+          '<img src="https://recovered.zohoecommerce.com/600999/product-images/1-a.jpg">',
+      });
     client = await import("@/lib/zoho/client");
     expect(await client.resolveCdnAssetBase()).toBe(
       "https://lyra.zohoecommerce.com/600999"
     );
+    // After 60s fallback TTL expires, retries and caches confirmed CDN host
+    vi.advanceTimersByTime(61_000);
+    expect(await client.resolveCdnAssetBase()).toBe(
+      "https://recovered.zohoecommerce.com/600999"
+    );
+    vi.useRealTimers();
 
     vi.resetModules();
     delete process.env.ZOHO_ORG_ID;
     client = await import("@/lib/zoho/client");
     expect(await client.resolveCdnAssetBase()).toBe("");
+  });
+
+  it("maps TimeoutError to 504 ZOHO_TIMEOUT in fetchers", async () => {
+    const { zohoStorefrontFetch } = await import("@/lib/zoho/client");
+    global.fetch = vi.fn().mockRejectedValueOnce(
+      Object.assign(new Error("timeout"), { name: "TimeoutError" })
+    );
+    await expect(
+      zohoStorefrontFetch("/storefront/api/v1/cart")
+    ).rejects.toMatchObject({
+      status: 504,
+      code: "ZOHO_TIMEOUT",
+    });
   });
 
   it("retries zohoAdminFetch once on 401 and raises ZohoApiError on API errors", async () => {

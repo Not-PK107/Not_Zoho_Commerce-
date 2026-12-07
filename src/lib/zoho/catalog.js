@@ -150,6 +150,24 @@ export async function searchStorefrontProducts(query) {
   };
 }
 
+const MAX_ADMIN_PAGES = 25;
+
+async function fetchAllAdminPages(basePath, listKey) {
+  const collected = [];
+  for (let page = 1; page <= MAX_ADMIN_PAGES; page += 1) {
+    const separator = basePath.includes("?") ? "&" : "?";
+    const res = await zohoAdminFetch(
+      `${basePath}${separator}page=${page}&per_page=200`
+    );
+    const items = Array.isArray(res?.[listKey]) ? res[listKey] : [];
+    collected.push(...items);
+    if (!res?.page_context?.has_more_page || items.length === 0) {
+      break;
+    }
+  }
+  return collected;
+}
+
 /**
  * Fetches all storefront-visible products with authoritative variant inventory,
  * applying optional category, stock, price, search, and sort filters.
@@ -179,13 +197,13 @@ export async function listCatalogProducts({
     const searchRes = await searchStorefrontProducts(search);
     products = searchRes.products;
   } else if (config.hasAdminOAuth) {
-    const [productsRes, variantsRes] = await Promise.all([
-      zohoAdminFetch(`/store/api/v1/products?per_page=200`),
-      zohoAdminFetch(`/store/api/v1/variants?per_page=200`).catch(() => null),
+    const [rawProducts, rawVariants] = await Promise.all([
+      fetchAllAdminPages("/store/api/v1/products", "products"),
+      fetchAllAdminPages("/store/api/v1/variants", "variants").catch(() => []),
     ]);
 
     const variantStockById = new Map();
-    for (const v of variantsRes?.variants || []) {
+    for (const v of rawVariants) {
       variantStockById.set(
         String(v.variant_id || v.item_id || ""),
         normalizeVariant(v, {
@@ -196,7 +214,6 @@ export async function listCatalogProducts({
       );
     }
 
-    const rawProducts = productsRes?.products || [];
     products = rawProducts
       .filter((p) => p.show_in_storefront !== false && p.status !== "inactive")
       .map((raw) => {

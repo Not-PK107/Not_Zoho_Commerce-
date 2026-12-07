@@ -38,7 +38,30 @@ import {
 } from "@/components/ui/select";
 import { EmptyState } from "@/components/shared/state-views";
 import { useCart } from "@/components/providers/cart-provider";
-import { formatCurrency } from "@/lib/format";
+import { formatCurrency, parseJsonResponse } from "@/lib/format";
+
+function mergePaymentMethods(chk) {
+  const base = Array.isArray(chk?.paymentMethods) ? [...chk.paymentMethods] : [];
+  if (!chk?.isOfflinePaymentEligible || !Array.isArray(chk?.offlineMethods)) {
+    return base;
+  }
+  const hasOffline = base.some((m) => m.isOffline);
+  if (hasOffline) return base;
+
+  for (const om of chk.offlineMethods) {
+    base.push({
+      name: om.paymentMode || String(om.mode || "cash_on_delivery"),
+      label: om.label || "Cash on Delivery",
+      description: "",
+      isOffline: true,
+      mode: om.mode ?? 1001,
+      additionalCharges: 0,
+      total: om.total ?? null,
+      totalFormatted: null,
+    });
+  }
+  return base;
+}
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -81,7 +104,7 @@ export default function CheckoutPage() {
       country: shipping.country_code || shipping.country || prev.country || "IN",
     }));
 
-    const methods = chk.paymentMethods || [];
+    const methods = mergePaymentMethods(chk);
     if (methods.length > 0) {
       setSelectedPayment((prev) => {
         if (prev && methods.some((m) => m.name === prev)) return prev;
@@ -113,12 +136,12 @@ export default function CheckoutPage() {
     (async () => {
       try {
         const res = await fetch("/api/checkout", { cache: "no-store" });
-        const data = await res.json();
+        const data = await parseJsonResponse(res);
         if (cancelled) return;
         if (!res.ok) {
           await handleCheckoutError(
             data,
-            "Could not initialize checkout session."
+            `Could not initialize checkout session (HTTP ${res.status}).`
           );
           return;
         }
@@ -151,13 +174,16 @@ export default function CheckoutPage() {
           ...form,
         }),
       });
-      const data = await res.json();
+      const data = await parseJsonResponse(res);
       if (!res.ok) {
-        await handleCheckoutError(data, "Could not save address.");
+        await handleCheckoutError(
+          data,
+          `Could not save address (HTTP ${res.status}).`
+        );
         return;
       }
 
-      let updatedCheckout = data.checkout;
+      let updatedCheckout = data?.checkout;
       // Auto-select the first available shipping option if none is selected yet
       if (
         updatedCheckout?.shippingOptions?.length > 0 &&
@@ -172,8 +198,16 @@ export default function CheckoutPage() {
             shippingChargeId: firstShipId,
           }),
         });
-        const shipData = await shipRes.json();
-        if (shipRes.ok && shipData.checkout) {
+        const shipData = await parseJsonResponse(shipRes);
+        if (!shipRes.ok) {
+          hydrateFromCheckout(updatedCheckout);
+          await handleCheckoutError(
+            shipData,
+            `Could not select shipping method (HTTP ${shipRes.status}).`
+          );
+          return;
+        }
+        if (shipData?.checkout) {
           updatedCheckout = shipData.checkout;
         }
       }
@@ -198,12 +232,15 @@ export default function CheckoutPage() {
           shippingChargeId,
         }),
       });
-      const data = await res.json();
+      const data = await parseJsonResponse(res);
       if (!res.ok) {
-        await handleCheckoutError(data, "Could not update shipping method.");
+        await handleCheckoutError(
+          data,
+          `Could not update shipping method (HTTP ${res.status}).`
+        );
         return;
       }
-      hydrateFromCheckout(data.checkout);
+      hydrateFromCheckout(data?.checkout);
     } catch {
       setStatusError("Network error while updating shipping method.");
     } finally {
@@ -224,12 +261,15 @@ export default function CheckoutPage() {
           couponCode,
         }),
       });
-      const data = await res.json();
+      const data = await parseJsonResponse(res);
       if (!res.ok) {
-        await handleCheckoutError(data, "Invalid coupon code.");
+        await handleCheckoutError(
+          data,
+          `Invalid coupon code (HTTP ${res.status}).`
+        );
         return;
       }
-      hydrateFromCheckout(data.checkout);
+      hydrateFromCheckout(data?.checkout);
     } catch {
       setStatusError("Network error while applying coupon code.");
     } finally {
@@ -237,7 +277,12 @@ export default function CheckoutPage() {
     }
   };
 
-  const selectedMethodObj = (checkout?.paymentMethods || []).find(
+  const availablePaymentMethods = React.useMemo(
+    () => mergePaymentMethods(checkout),
+    [checkout]
+  );
+
+  const selectedMethodObj = availablePaymentMethods.find(
     (m) => m.name === selectedPayment
   );
 
@@ -264,12 +309,18 @@ export default function CheckoutPage() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             checkoutId: checkout.checkoutId,
-            paymentGateway: selectedMethodObj.mode || 1001,
+            paymentGateway:
+              selectedMethodObj.mode ||
+              checkout?.offlineMethods?.[0]?.mode ||
+              1001,
           }),
         });
-        const data = await res.json();
+        const data = await parseJsonResponse(res);
         if (!res.ok) {
-          await handleCheckoutError(data, "Could not complete order.");
+          await handleCheckoutError(
+            data,
+            `Could not complete order (HTTP ${res.status}).`
+          );
           return;
         }
         await refreshCart();
@@ -291,9 +342,12 @@ export default function CheckoutPage() {
           paymentMethod: selectedPayment || "card",
         }),
       });
-      const data = await res.json();
+      const data = await parseJsonResponse(res);
       if (!res.ok || !data?.paymentUrl) {
-        await handleCheckoutError(data, "Unable to launch payment gateway.");
+        await handleCheckoutError(
+          data,
+          `Unable to launch payment gateway (HTTP ${res.status}).`
+        );
         return;
       }
 
@@ -636,26 +690,33 @@ export default function CheckoutPage() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
-              <form onSubmit={handleApplyCoupon} className="flex gap-2">
-                <div className="relative flex-1">
-                  <Tag className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    value={couponCode}
-                    onChange={(e) => setCouponCode(e.target.value)}
-                    placeholder="Discount coupon code (optional)"
-                    className="pl-9"
-                  />
+              <form onSubmit={handleApplyCoupon} className="space-y-2">
+                <div className="flex gap-2">
+                  <div className="relative flex-1">
+                    <Tag className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      value={couponCode}
+                      onChange={(e) => setCouponCode(e.target.value)}
+                      placeholder="Discount coupon code (optional)"
+                      className="pl-9"
+                    />
+                  </div>
+                  <Button type="submit" variant="secondary" disabled={submitting}>
+                    Apply
+                  </Button>
                 </div>
-                <Button type="submit" variant="secondary" disabled={submitting}>
-                  Apply
-                </Button>
+                {checkout?.couponError && (
+                  <p role="status" className="text-xs text-destructive">
+                    {checkout.couponError}
+                  </p>
+                )}
               </form>
 
-              {(checkout?.paymentMethods?.length || 0) > 0 && (
+              {availablePaymentMethods.length > 0 && (
                 <div className="space-y-2.5">
                   <Label>Select Payment Method</Label>
                   <div className="grid gap-2.5 sm:grid-cols-2">
-                    {checkout.paymentMethods.map((method) => {
+                    {availablePaymentMethods.map((method) => {
                       const active = selectedPayment === method.name;
                       return (
                         <Button

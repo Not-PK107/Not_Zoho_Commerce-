@@ -99,6 +99,7 @@ import { GET as verifyOrderGet } from "@/app/api/checkout/verify-order/route";
 import {
   DELETE as accountSessionDelete,
   GET as accountSessionGet,
+  POST as accountSessionPost,
 } from "@/app/api/account/session/route";
 import { GET as accountOrdersGet } from "@/app/api/account/orders/route";
 import {
@@ -120,20 +121,36 @@ describe("Next.js API route handlers", () => {
     getStoreSession.mockResolvedValue({ cartId: "c1" });
   });
 
-  it("GET /api/health reports ok true/false based on config", async () => {
+  it("GET /api/health reports minimal readiness checks without leaking secrets", async () => {
     getConfigStatus.mockReturnValueOnce({
       hasAdminOAuth: true,
       hasStorefrontDomain: true,
       hasSessionSecret: true,
+      hasConfiguredSessionSecret: true,
+      currency: "INR",
+      orgId: "secret-org",
+      missingAdmin: [],
     });
     const res1 = await healthGet();
     expect(res1.status).toBe(200);
-    expect((await res1.json()).ok).toBe(true);
+    const body1 = await res1.json();
+    expect(body1).toEqual({
+      ok: true,
+      checks: {
+        adminOAuth: true,
+        storefrontDomain: true,
+        sessionSecretConfigured: true,
+      },
+      currency: "INR",
+    });
+    expect(body1.config).toBeUndefined();
 
     getConfigStatus.mockReturnValueOnce({
       hasAdminOAuth: false,
       hasStorefrontDomain: true,
       hasSessionSecret: true,
+      hasConfiguredSessionSecret: false,
+      currency: "INR",
     });
     const res2 = await healthGet();
     expect((await res2.json()).ok).toBe(false);
@@ -343,6 +360,37 @@ describe("Next.js API route handlers", () => {
       authenticated: false,
       user: null,
       portalUrls: null,
+    });
+
+    // POST /api/account/session validates & stores portalCookies
+    const badSess = await accountSessionPost(
+      jsonReq("http://localhost/api/account/session", "POST", { iamadt: "only-one" })
+    );
+    expect(badSess.status).toBe(400);
+
+    getCurrentPortalUser.mockResolvedValueOnce({ authenticated: false, user: null });
+    const unauthSess = await accountSessionPost(
+      jsonReq("http://localhost/api/account/session", "POST", {
+        iamadt: "bad",
+        iambdt: "bad",
+      })
+    );
+    expect(unauthSess.status).toBe(401);
+
+    getCurrentPortalUser.mockResolvedValueOnce({
+      authenticated: true,
+      user: { user: "a@b.com" },
+    });
+    const okSess = await accountSessionPost(
+      jsonReq("http://localhost/api/account/session", "POST", {
+        iamadt: "a1",
+        iambdt: "b2",
+      })
+    );
+    expect(okSess.status).toBe(200);
+    expect(applyStoreSessionCookie).toHaveBeenCalledWith(expect.anything(), {
+      cartId: "c1",
+      portalCookies: { iamadt: "a1", iambdt: "b2" },
     });
 
     getStoreSession.mockResolvedValueOnce({

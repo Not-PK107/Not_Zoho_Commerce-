@@ -32,7 +32,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCart } from "@/components/providers/cart-provider";
-import { formatCurrency } from "@/lib/format";
+import { formatCurrency, isCartItemMaxReached } from "@/lib/format";
 
 export default function CartPage() {
   const {
@@ -110,12 +110,7 @@ export default function CartPage() {
               const productHref = item.productId
                 ? `/products/${item.productId}`
                 : "/products";
-              const maxReached =
-                (item.stockAvailable !== null &&
-                  item.quantity >= item.stockAvailable) ||
-                (item.maximumOrderQuantity !== null &&
-                  item.maximumOrderQuantity !== undefined &&
-                  item.quantity >= item.maximumOrderQuantity);
+              const maxReached = isCartItemMaxReached(item);
 
               return (
                 <Card

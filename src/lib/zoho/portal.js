@@ -15,8 +15,21 @@ export async function getPortalUrls(returnPath = "/account") {
   };
 }
 
+function hasPortalCookies(session) {
+  return Boolean(session?.portalCookies?.iamadt && session?.portalCookies?.iambdt);
+}
+
+function requirePortalCookies(session, message) {
+  if (!hasPortalCookies(session)) {
+    throw new ZohoApiError(message, {
+      status: 401,
+      code: "PORTAL_UNAUTHENTICATED",
+    });
+  }
+}
+
 export async function getCurrentPortalUser(session = {}) {
-  if (!session.portalCookies?.iamadt || !session.portalCookies?.iambdt) {
+  if (!hasPortalCookies(session)) {
     return { authenticated: false, user: null };
   }
 
@@ -35,12 +48,10 @@ export async function getCurrentPortalUser(session = {}) {
 }
 
 export async function getPortalOrders(session = {}, filterDate = "") {
-  if (!session.portalCookies?.iamadt || !session.portalCookies?.iambdt) {
-    throw new ZohoApiError("Sign in through Zoho Storefront Portal to view your orders.", {
-      status: 401,
-      code: "PORTAL_UNAUTHENTICATED",
-    });
-  }
+  requirePortalCookies(
+    session,
+    "Sign in through Zoho Storefront Portal to view your orders."
+  );
 
   const query = filterDate ? `?filterDate=${encodeURIComponent(filterDate)}` : "";
   const data = await zohoPortalFetch(
@@ -52,12 +63,10 @@ export async function getPortalOrders(session = {}, filterDate = "") {
 }
 
 export async function getPortalOrderDetail(session = {}, orderId) {
-  if (!session.portalCookies?.iamadt || !session.portalCookies?.iambdt) {
-    throw new ZohoApiError("Sign in through Zoho Storefront Portal to view order details.", {
-      status: 401,
-      code: "PORTAL_UNAUTHENTICATED",
-    });
-  }
+  requirePortalCookies(
+    session,
+    "Sign in through Zoho Storefront Portal to view order details."
+  );
 
   const data = await zohoPortalFetch(
     `/portaluser/orders/${encodeURIComponent(orderId)}`,

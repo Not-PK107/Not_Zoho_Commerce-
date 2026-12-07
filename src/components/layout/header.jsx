@@ -24,7 +24,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { useCart } from "@/components/providers/cart-provider";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 export function Header({ storeTitle = "Zoho Commerce Store" }) {
   const pathname = usePathname();

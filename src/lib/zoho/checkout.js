@@ -228,6 +228,25 @@ async function executeCheckoutRequest(session, explicitCheckoutId, operation, re
   };
 }
 
+function updateCheckout(session, explicitCheckoutId, operation, body) {
+  return executeCheckoutRequest(
+    session,
+    explicitCheckoutId,
+    operation,
+    (id, activeSession) =>
+      zohoStorefrontFetch(
+        `/storefront/api/v2/checkout/${encodeURIComponent(id)}`,
+        {
+          method: "PUT",
+          useStoreDomainBase: true,
+          cookieHeader: activeSession.zohoCookieHeader,
+          csrfToken: activeSession.zohoCsrfToken,
+          body,
+        }
+      )
+  );
+}
+
 /**
  * Loads Zoho Commerce v2 Checkout session via `GET /storefront/api/v2/checkout/editpage`.
  */
@@ -283,32 +302,17 @@ export async function saveCheckoutAddress(session = {}, explicitCheckoutId, inpu
     phone,
   };
 
-  return executeCheckoutRequest(
-    session,
-    explicitCheckoutId,
-    "saveCheckoutAddress",
-    (id, activeSession) =>
-      zohoStorefrontFetch(
-        `/storefront/api/v2/checkout/${encodeURIComponent(id)}`,
-        {
-          method: "PUT",
-          useStoreDomainBase: true,
-          cookieHeader: activeSession.zohoCookieHeader,
-          csrfToken: activeSession.zohoCsrfToken,
-          body: {
-            customer: {
-              first_name: firstName,
-              last_name: lastName,
-              email,
-              mobile: phone,
-              phone,
-              billing_address: addrBlock,
-              shipping_address: addrBlock,
-            },
-          },
-        }
-      )
-  );
+  return updateCheckout(session, explicitCheckoutId, "saveCheckoutAddress", {
+    customer: {
+      first_name: firstName,
+      last_name: lastName,
+      email,
+      mobile: phone,
+      phone,
+      billing_address: addrBlock,
+      shipping_address: addrBlock,
+    },
+  });
 }
 
 /**
@@ -326,22 +330,9 @@ export async function selectShippingMethod(
     });
   }
 
-  return executeCheckoutRequest(
-    session,
-    explicitCheckoutId,
-    "selectShippingMethod",
-    (id, activeSession) =>
-      zohoStorefrontFetch(
-        `/storefront/api/v2/checkout/${encodeURIComponent(id)}`,
-        {
-          method: "PUT",
-          useStoreDomainBase: true,
-          cookieHeader: activeSession.zohoCookieHeader,
-          csrfToken: activeSession.zohoCsrfToken,
-          body: { shipping_charge_id: String(shippingChargeId) },
-        }
-      )
-  );
+  return updateCheckout(session, explicitCheckoutId, "selectShippingMethod", {
+    shipping_charge_id: String(shippingChargeId),
+  });
 }
 
 /**
@@ -352,22 +343,9 @@ export async function applyCheckoutCoupon(
   explicitCheckoutId,
   couponCode = ""
 ) {
-  return executeCheckoutRequest(
-    session,
-    explicitCheckoutId,
-    "applyCheckoutCoupon",
-    (id, activeSession) =>
-      zohoStorefrontFetch(
-        `/storefront/api/v2/checkout/${encodeURIComponent(id)}`,
-        {
-          method: "PUT",
-          useStoreDomainBase: true,
-          cookieHeader: activeSession.zohoCookieHeader,
-          csrfToken: activeSession.zohoCsrfToken,
-          body: { coupon_code: String(couponCode || "").trim() },
-        }
-      )
-  );
+  return updateCheckout(session, explicitCheckoutId, "applyCheckoutCoupon", {
+    coupon_code: String(couponCode || "").trim(),
+  });
 }
 
 /**
@@ -379,21 +357,11 @@ export async function startDirectPaymentGateway(
   explicitCheckoutId,
   paymentMethod = "card"
 ) {
-  const result = await executeCheckoutRequest(
+  const result = await updateCheckout(
     session,
     explicitCheckoutId,
     "startDirectPaymentGateway",
-    (id, activeSession) =>
-      zohoStorefrontFetch(
-        `/storefront/api/v2/checkout/${encodeURIComponent(id)}`,
-        {
-          method: "PUT",
-          useStoreDomainBase: true,
-          cookieHeader: activeSession.zohoCookieHeader,
-          csrfToken: activeSession.zohoCsrfToken,
-          body: { payment_method: String(paymentMethod || "card") },
-        }
-      )
+    { payment_method: String(paymentMethod || "card") }
   );
 
   if (!result.checkout?.paymentUrl) {

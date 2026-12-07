@@ -91,13 +91,3 @@ export function applyStoreSessionCookie(response, sessionData) {
     maxAge: MAX_AGE_SECONDS,
   });
 }
-
-export function clearStoreSessionCookie(response) {
-  response.cookies.set(COOKIE_NAME, "", {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: 0,
-  });
-}

@@ -1,16 +1,7 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { Package, Search } from "lucide-react";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
 import {
   Pagination,
   PaginationContent,
@@ -18,9 +9,10 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import { ProductCard } from "@/components/catalog/product-card";
+import { ProductGrid } from "@/components/catalog/product-grid";
 import { ProductFilters } from "@/components/catalog/product-filters";
 import {
+  EmptyState,
   ProductGridSkeleton,
   StorefrontError,
 } from "@/components/shared/state-views";
@@ -125,26 +117,13 @@ export default async function ProductsPage({ searchParams }) {
           isConfigError={Boolean(loadError.isConfigError)}
         />
       ) : products.length === 0 ? (
-        <Empty className="border py-16">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <Package />
-            </EmptyMedia>
-            <EmptyTitle>No products match your filters</EmptyTitle>
-            <EmptyDescription>
-              Try clearing your price, category, or stock filters to see more
-              products.
-            </EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent>
-            <Link
-              href="/products"
-              className={buttonVariants({ variant: "outline" })}
-            >
-              Reset Filters
-            </Link>
-          </EmptyContent>
-        </Empty>
+        <EmptyState
+          icon={<Package />}
+          title="No products match your filters"
+          description="Try clearing your price, category, or stock filters to see more products."
+          actionHref="/products"
+          actionLabel="Reset Filters"
+        />
       ) : (
         <>
           <div className="mb-6 flex items-center justify-between">
@@ -157,11 +136,7 @@ export default async function ProductsPage({ searchParams }) {
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3 lg:grid-cols-4">
-            {products.map((product) => (
-              <ProductCard key={product.productId} product={product} />
-            ))}
-          </div>
+          <ProductGrid products={products} />
 
           {pagination && pagination.totalPages > 1 && (
             <Pagination className="mt-12 border-t pt-6">

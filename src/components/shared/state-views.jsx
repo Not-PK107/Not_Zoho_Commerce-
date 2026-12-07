@@ -57,6 +57,7 @@ export function StorefrontError({
 }
 
 export function EmptyState({
+  icon,
   title = "Nothing found",
   description = "Try adjusting your filters or search query.",
   actionHref = "/products",
@@ -66,7 +67,7 @@ export function EmptyState({
     <Empty className="border bg-card/50 py-16">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <PackageOpen />
+          {icon || <PackageOpen />}
         </EmptyMedia>
         <EmptyTitle>{title}</EmptyTitle>
         <EmptyDescription>{description}</EmptyDescription>

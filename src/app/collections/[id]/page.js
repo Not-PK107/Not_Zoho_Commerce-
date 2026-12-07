@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Package } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
   Breadcrumb,
@@ -10,16 +9,8 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
-import { ProductCard } from "@/components/catalog/product-card";
-import { StorefrontError } from "@/components/shared/state-views";
+import { ProductGrid } from "@/components/catalog/product-grid";
+import { EmptyState, StorefrontError } from "@/components/shared/state-views";
 import { getCollectionById } from "@/lib/zoho/catalog";
 
 export const dynamic = "force-dynamic";
@@ -90,32 +81,15 @@ export default async function CollectionDetailPage({ params }) {
           </div>
 
           {products.length === 0 ? (
-            <Empty className="border py-16">
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <Package />
-                </EmptyMedia>
-                <EmptyTitle>No products in this collection</EmptyTitle>
-                <EmptyDescription>
-                  This Zoho Commerce collection does not currently contain
-                  published items.
-                </EmptyDescription>
-              </EmptyHeader>
-              <EmptyContent>
-                <Link
-                  href="/collections"
-                  className={buttonVariants({ variant: "outline" })}
-                >
-                  Back to Collections
-                </Link>
-              </EmptyContent>
-            </Empty>
+            <EmptyState
+              icon={<Package />}
+              title="No products in this collection"
+              description="This Zoho Commerce collection does not currently contain published items."
+              actionHref="/collections"
+              actionLabel="Back to Collections"
+            />
           ) : (
-            <div className="grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3 lg:grid-cols-4">
-              {products.map((product) => (
-                <ProductCard key={product.productId} product={product} />
-              ))}
-            </div>
+            <ProductGrid products={products} />
           )}
         </>
       )}

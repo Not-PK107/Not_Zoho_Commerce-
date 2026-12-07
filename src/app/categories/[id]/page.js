@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { Package } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
   Breadcrumb,
@@ -11,21 +10,15 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
-import { ProductCard } from "@/components/catalog/product-card";
+import { ProductGrid } from "@/components/catalog/product-grid";
 import { ProductFilters } from "@/components/catalog/product-filters";
 import {
+  EmptyState,
   ProductGridSkeleton,
   StorefrontError,
 } from "@/components/shared/state-views";
 import {
+  filterAndSortProducts,
   getStorefrontCategory,
   listCatalogProducts,
   listCategories,
@@ -69,20 +62,16 @@ export default async function CategoryDetailPage({ params, searchParams }) {
         description: "",
       };
 
-    products = catalogRes?.products || storefrontCatRes?.products || [];
-    if (!catalogRes && storefrontCatRes?.products) {
-      if (inStockOnly) products = products.filter((p) => !p.isOutOfStock);
-      if (minPrice)
-        products = products.filter((p) => p.sellingPrice >= Number(minPrice));
-      if (maxPrice)
-        products = products.filter((p) => p.sellingPrice <= Number(maxPrice));
-      if (sort === "price_asc")
-        products.sort((a, b) => a.sellingPrice - b.sellingPrice);
-      if (sort === "price_desc")
-        products.sort((a, b) => b.sellingPrice - a.sellingPrice);
-      if (sort === "name_asc")
-        products.sort((a, b) => a.name.localeCompare(b.name));
-    }
+    products =
+      catalogRes?.products ||
+      (storefrontCatRes?.products
+        ? filterAndSortProducts(storefrontCatRes.products, {
+            inStockOnly,
+            minPrice,
+            maxPrice,
+            sort,
+          })
+        : []);
   } catch (err) {
     loadError = err;
   }
@@ -138,36 +127,20 @@ export default async function CategoryDetailPage({ params, searchParams }) {
           isConfigError={Boolean(loadError.isConfigError)}
         />
       ) : products.length === 0 ? (
-        <Empty className="border py-16">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <Package />
-            </EmptyMedia>
-            <EmptyTitle>No products in this category</EmptyTitle>
-            <EmptyDescription>
-              No matching items were found in this Zoho Commerce category.
-            </EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent>
-            <Link
-              href="/products"
-              className={buttonVariants({ variant: "outline" })}
-            >
-              Browse All Products
-            </Link>
-          </EmptyContent>
-        </Empty>
+        <EmptyState
+          icon={<Package />}
+          title="No products in this category"
+          description="No matching items were found in this Zoho Commerce category."
+          actionHref="/products"
+          actionLabel="Browse All Products"
+        />
       ) : (
         <>
           <p className="mb-6 text-sm text-muted-foreground tabular-nums">
             Showing {products.length}{" "}
             {products.length === 1 ? "product" : "products"}
           </p>
-          <div className="grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3 lg:grid-cols-4">
-            {products.map((product) => (
-              <ProductCard key={product.productId} product={product} />
-            ))}
-          </div>
+          <ProductGrid products={products} />
         </>
       )}
     </div>

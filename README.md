@@ -4,11 +4,7 @@
 
 Zoho Commerce Headless Storefront is a JavaScript-only full-stack e-commerce application built with the Next.js App Router, React 19, Tailwind CSS v4, Base UI / shadcn/ui, and Zoho Commerce (`zoho.in`). It pairs a clean, responsive storefront UI with live Zoho Commerce inventory, encrypted server-side session state, Zoho SecurePay & COD checkout, and Zoho Storefront Portal customer accounts.
 
-[![Next.js](https://img.shields.io/badge/Next.js-16.4.6-000000?style=flat&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
-[![React](https://img.shields.io/badge/React-19.3.0-149ECA?style=flat&logo=react&logoColor=white)](https://react.dev/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4.3.3-06B6D4?style=flat&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
-[![Zoho Commerce](https://img.shields.io/badge/Zoho_Commerce-India_DC-E42527?style=flat)](https://www.zoho.com/commerce/)
-[![shadcn/ui](https://img.shields.io/badge/shadcn%2Fui-base--sera-18181B?style=flat)](https://ui.shadcn.com/)
+[![CI](https://github.com/Not-PK107/Not_Zoho_Commerce-/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Not-PK107/Not_Zoho_Commerce-/actions/workflows/ci.yml)
 
 ---
 

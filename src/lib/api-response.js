@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { applyStoreSessionCookie } from "@/lib/session";
+import { applyStoreSessionCookie, getStoreSession } from "@/lib/session";
 import { ZohoApiError } from "@/lib/zoho/client";
 
 export function apiErrorResponse(error, fallbackMessage = "An unexpected error occurred.") {
@@ -34,4 +34,24 @@ export function apiErrorResponse(error, fallbackMessage = "An unexpected error o
   }
 
   return response;
+}
+
+/**
+ * Shared wrapper for POST/PUT/DELETE route handlers that parse a JSON body,
+ * read the encrypted store session, run a mutation, and persist updated session cookies.
+ */
+export async function handleSessionMutation(request, handler, fallbackMessage) {
+  try {
+    const body = await request.json();
+    const session = await getStoreSession();
+    const { payload, sessionUpdates } = await handler(body, session);
+
+    const response = NextResponse.json(payload);
+    if (sessionUpdates) {
+      applyStoreSessionCookie(response, sessionUpdates);
+    }
+    return response;
+  } catch (error) {
+    return apiErrorResponse(error, fallbackMessage);
+  }
 }

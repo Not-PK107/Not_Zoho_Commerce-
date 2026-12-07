@@ -3,17 +3,10 @@ import Link from "next/link";
 import { Package, Search, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button, buttonVariants } from "@/components/ui/button";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
-import { ProductCard } from "@/components/catalog/product-card";
+import { ProductGrid } from "@/components/catalog/product-grid";
 import { ProductFilters } from "@/components/catalog/product-filters";
 import {
+  EmptyState,
   ProductGridSkeleton,
   StorefrontError,
 } from "@/components/shared/state-views";
@@ -109,52 +102,26 @@ export default async function SearchPage({ searchParams }) {
       </div>
 
       {!q ? (
-        <Empty className="border py-16">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <Search />
-            </EmptyMedia>
-            <EmptyTitle>Enter a search term</EmptyTitle>
-            <EmptyDescription>
-              Type a product name, keyword, or SKU above to query Zoho
-              Commerce.
-            </EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent>
-            <Link
-              href="/products"
-              className={buttonVariants({ variant: "outline" })}
-            >
-              Browse All Products
-            </Link>
-          </EmptyContent>
-        </Empty>
+        <EmptyState
+          icon={<Search />}
+          title="Enter a search term"
+          description="Type a product name, keyword, or SKU above to query Zoho Commerce."
+          actionHref="/products"
+          actionLabel="Browse All Products"
+        />
       ) : loadError ? (
         <StorefrontError
           message={loadError.message}
           isConfigError={Boolean(loadError.isConfigError)}
         />
       ) : products.length === 0 ? (
-        <Empty className="border py-16">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <Package />
-            </EmptyMedia>
-            <EmptyTitle>No matching products found</EmptyTitle>
-            <EmptyDescription>
-              No results matched &ldquo;{q}&rdquo;. Try adjusting your search
-              keywords or clearing active filters.
-            </EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent>
-            <Link
-              href="/products"
-              className={buttonVariants({ variant: "outline" })}
-            >
-              Browse All Products
-            </Link>
-          </EmptyContent>
-        </Empty>
+        <EmptyState
+          icon={<Package />}
+          title="No matching products found"
+          description={`No results matched "${q}". Try adjusting your search keywords or clearing active filters.`}
+          actionHref="/products"
+          actionLabel="Browse All Products"
+        />
       ) : (
         <div className="space-y-6">
           <p className="text-sm text-muted-foreground tabular-nums">
@@ -162,11 +129,7 @@ export default async function SearchPage({ searchParams }) {
             {products.length === 1 ? "product" : "products"} for &ldquo;{q}
             &rdquo;
           </p>
-          <div className="grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3 lg:grid-cols-4">
-            {products.map((product) => (
-              <ProductCard key={product.productId} product={product} />
-            ))}
-          </div>
+          <ProductGrid products={products} />
         </div>
       )}
     </div>

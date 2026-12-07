@@ -99,6 +99,31 @@ export function resolveLineItemImageUrl(
   return resolveZohoImageUrl(rawImg, storeDomain, commerceBaseUrl);
 }
 
+function toOptionalNumber(value, fallback = null) {
+  return value !== undefined && value !== null && value !== ""
+    ? Number(value)
+    : fallback;
+}
+
+function normalizeExplicitImages(
+  rawImages,
+  { fallbackAlt = "", storeDomain, commerceBaseUrl } = {}
+) {
+  if (!Array.isArray(rawImages)) return [];
+  return rawImages
+    .map((img) => ({
+      id: img?.id ? String(img.id) : "",
+      url: resolveZohoImageUrl(
+        typeof img === "string" ? img : img?.url || img?.image_url,
+        storeDomain,
+        commerceBaseUrl
+      ),
+      alt: img?.alternate_text || img?.title || fallbackAlt,
+      isFeatured: Boolean(img?.is_featured),
+    }))
+    .filter((img) => Boolean(img.url));
+}
+
 /**
  * Normalizes a single variant from either Storefront API or Admin API shape.
  */
@@ -111,15 +136,12 @@ export function normalizeVariant(
   const sellingPrice = Number(raw.selling_price ?? raw.rate ?? raw.price ?? 0);
   const labelPrice = Number(raw.label_price ?? raw.label_rate ?? raw.mrp ?? 0);
 
-  const stockRaw =
+  const stockAvailable = toOptionalNumber(
     raw.stock_available ??
-    raw.available_stock ??
-    raw.actual_available_stock ??
-    raw.stock_on_hand;
-  const stockAvailable =
-    stockRaw !== undefined && stockRaw !== null && stockRaw !== ""
-      ? Number(stockRaw)
-      : null;
+      raw.available_stock ??
+      raw.actual_available_stock ??
+      raw.stock_on_hand
+  );
 
   const isOutOfStock =
     typeof raw.is_out_of_stock === "boolean"
@@ -137,20 +159,11 @@ export function normalizeVariant(
       }))
     : extractAdminVariantOptions(raw);
 
-  const explicitImages = Array.isArray(raw.images)
-    ? raw.images
-        .map((img) => ({
-          id: img.id ? String(img.id) : "",
-          url: resolveZohoImageUrl(
-            img.url || img.image_url,
-            storeDomain,
-            commerceBaseUrl
-          ),
-          alt: img.alternate_text || img.title || raw.name || "",
-          isFeatured: Boolean(img.is_featured),
-        }))
-        .filter((img) => Boolean(img.url))
-    : [];
+  const explicitImages = normalizeExplicitImages(raw.images, {
+    fallbackAlt: raw.name || "",
+    storeDomain,
+    commerceBaseUrl,
+  });
 
   const documentImages = extractDocumentImages(raw.documents, {
     entityId: variantId,
@@ -220,20 +233,11 @@ export function normalizeProduct(
     raw.label_price ?? raw.max_price ?? firstVariant?.labelPrice ?? 0
   );
 
-  const productImages = Array.isArray(raw.images)
-    ? raw.images
-        .map((img) => ({
-          id: img.id ? String(img.id) : "",
-          url: resolveZohoImageUrl(
-            typeof img === "string" ? img : img.url || img.image_url,
-            storeDomain,
-            commerceBaseUrl
-          ),
-          alt: img.alternate_text || raw.name || "",
-          isFeatured: Boolean(img.is_featured),
-        }))
-        .filter((img) => Boolean(img.url))
-    : [];
+  const productImages = normalizeExplicitImages(raw.images, {
+    fallbackAlt: raw.name || "",
+    storeDomain,
+    commerceBaseUrl,
+  });
 
   const documentImages = extractDocumentImages(raw.documents, {
     entityId: productId,
@@ -332,26 +336,13 @@ export function normalizeCart(
       : [];
 
   const items = rawItems.map((item) => {
-    const stockRaw = item.stock_available ?? item.available_stock;
-    const stockAvailable =
-      stockRaw !== undefined && stockRaw !== null && stockRaw !== ""
-        ? Number(stockRaw)
-        : null;
-
+    const stockAvailable = toOptionalNumber(
+      item.stock_available ?? item.available_stock
+    );
     const sellingPrice = Number(item.selling_price ?? item.rate ?? 0);
     const quantity = Number(item.quantity) || 1;
-    const maxOrderQty =
-      item.maximum_order_quantity !== undefined &&
-      item.maximum_order_quantity !== null &&
-      item.maximum_order_quantity !== ""
-        ? Number(item.maximum_order_quantity)
-        : null;
-    const minOrderQty =
-      item.minimum_order_quantity !== undefined &&
-      item.minimum_order_quantity !== null &&
-      item.minimum_order_quantity !== ""
-        ? Number(item.minimum_order_quantity)
-        : 1;
+    const maxOrderQty = toOptionalNumber(item.maximum_order_quantity);
+    const minOrderQty = toOptionalNumber(item.minimum_order_quantity, 1);
     const totalPrice = Number(
       item.total_price ??
         item.item_total ??

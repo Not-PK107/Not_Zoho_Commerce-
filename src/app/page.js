@@ -1,13 +1,6 @@
 import { Package } from "lucide-react";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
-import { ProductCard } from "@/components/catalog/product-card";
-import { StorefrontError } from "@/components/shared/state-views";
+import { ProductGrid } from "@/components/catalog/product-grid";
+import { EmptyState, StorefrontError } from "@/components/shared/state-views";
 import { getServerEnv } from "@/lib/env";
 import { getStoreMeta, listCatalogProducts } from "@/lib/zoho/catalog";
 
@@ -83,24 +76,14 @@ export default async function HomePage() {
             isConfigError={Boolean(loadError.isConfigError)}
           />
         ) : products.length > 0 ? (
-          <div className="grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3 lg:grid-cols-4">
-            {products.map((product) => (
-              <ProductCard key={product.productId} product={product} />
-            ))}
-          </div>
+          <ProductGrid products={products} />
         ) : (
-          <Empty className="border py-16">
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <Package />
-              </EmptyMedia>
-              <EmptyTitle>No published products yet</EmptyTitle>
-              <EmptyDescription>
-                No active storefront products were returned from Zoho Commerce
-                yet.
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
+          <EmptyState
+            icon={<Package />}
+            title="No published products yet"
+            description="No active storefront products were returned from Zoho Commerce yet."
+            actionHref=""
+          />
         )}
       </section>
     </div>

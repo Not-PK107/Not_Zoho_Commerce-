@@ -44,6 +44,56 @@ export async function listCategories() {
     .filter((cat) => Boolean(cat) && cat.categoryId !== "-1");
 }
 
+function normalizeProductList(rawProducts, ctx) {
+  if (!Array.isArray(rawProducts)) return [];
+  return rawProducts.map((p) => normalizeProduct(p, ctx)).filter(Boolean);
+}
+
+/**
+ * Applies category, stock, price, and sort filters to a normalized product list.
+ */
+export function filterAndSortProducts(
+  products,
+  {
+    categoryId = "",
+    inStockOnly = false,
+    minPrice = null,
+    maxPrice = null,
+    sort = "featured",
+  } = {}
+) {
+  let filtered = products;
+
+  if (categoryId) {
+    filtered = filtered.filter(
+      (p) => String(p.categoryId) === String(categoryId)
+    );
+  }
+  if (inStockOnly) {
+    filtered = filtered.filter((p) => !p.isOutOfStock);
+  }
+  if (minPrice !== null && minPrice !== "" && Number.isFinite(Number(minPrice))) {
+    filtered = filtered.filter((p) => p.sellingPrice >= Number(minPrice));
+  }
+  if (maxPrice !== null && maxPrice !== "" && Number.isFinite(Number(maxPrice))) {
+    filtered = filtered.filter((p) => p.sellingPrice <= Number(maxPrice));
+  }
+
+  const sorted = [...filtered];
+  if (sort === "price_asc") {
+    sorted.sort((a, b) => a.sellingPrice - b.sellingPrice);
+  } else if (sort === "price_desc") {
+    sorted.sort((a, b) => b.sellingPrice - a.sellingPrice);
+  } else if (sort === "name_asc") {
+    sorted.sort((a, b) => a.name.localeCompare(b.name));
+  } else if (sort === "newest") {
+    sorted.sort((a, b) =>
+      String(b.createdTime || "").localeCompare(String(a.createdTime || ""))
+    );
+  }
+  return sorted;
+}
+
 /**
  * Fetches a single category and its products via Zoho Storefront API.
  */
@@ -61,16 +111,12 @@ export async function getStorefrontCategory(categoryId) {
 
   return {
     category: normalizeCategory({ ...categoryRaw, category_id: categoryRaw.id || categoryId }),
-    products: productsRaw
-      .map((p) =>
-        normalizeProduct(p, {
-          storeDomain,
-          commerceBaseUrl: env.commerceBaseUrl,
-          cdnAssetBase,
-          currency: env.currency,
-        })
-      )
-      .filter(Boolean),
+    products: normalizeProductList(productsRaw, {
+      storeDomain,
+      commerceBaseUrl: env.commerceBaseUrl,
+      cdnAssetBase,
+      currency: env.currency,
+    }),
     sortByOptions: categoryRaw.sort_by_options || [],
   };
 }
@@ -94,16 +140,12 @@ export async function searchStorefrontProducts(query) {
 
   const rawProducts = data?.payload?.products || [];
   return {
-    products: rawProducts
-      .map((p) =>
-        normalizeProduct(p, {
-          storeDomain,
-          commerceBaseUrl: env.commerceBaseUrl,
-          cdnAssetBase,
-          currency: env.currency,
-        })
-      )
-      .filter(Boolean),
+    products: normalizeProductList(rawProducts, {
+      storeDomain,
+      commerceBaseUrl: env.commerceBaseUrl,
+      cdnAssetBase,
+      currency: env.currency,
+    }),
     pagination: data?.payload?.pagination || null,
   };
 }
@@ -212,37 +254,13 @@ export async function listCatalogProducts({
     );
   }
 
-  if (categoryId) {
-    products = products.filter(
-      (p) => String(p.categoryId) === String(categoryId)
-    );
-  }
-
-  if (inStockOnly) {
-    products = products.filter((p) => !p.isOutOfStock);
-  }
-
-  if (minPrice !== null && Number.isFinite(Number(minPrice))) {
-    products = products.filter((p) => p.sellingPrice >= Number(minPrice));
-  }
-
-  if (maxPrice !== null && Number.isFinite(Number(maxPrice))) {
-    products = products.filter((p) => p.sellingPrice <= Number(maxPrice));
-  }
-
-  // Deterministic sorting
-  const sorted = [...products];
-  if (sort === "price_asc") {
-    sorted.sort((a, b) => a.sellingPrice - b.sellingPrice);
-  } else if (sort === "price_desc") {
-    sorted.sort((a, b) => b.sellingPrice - a.sellingPrice);
-  } else if (sort === "name_asc") {
-    sorted.sort((a, b) => a.name.localeCompare(b.name));
-  } else if (sort === "newest") {
-    sorted.sort((a, b) =>
-      String(b.createdTime || "").localeCompare(String(a.createdTime || ""))
-    );
-  }
+  const sorted = filterAndSortProducts(products, {
+    categoryId,
+    inStockOnly,
+    minPrice,
+    maxPrice,
+    sort,
+  });
 
   const total = sorted.length;
   const safePage = Math.max(1, Number(page) || 1);
@@ -337,16 +355,12 @@ export async function getCollectionById(collectionId) {
       handle: raw.handle || "",
       url: raw.url || "",
     },
-    products: productsRaw
-      .map((p) =>
-        normalizeProduct(p, {
-          storeDomain,
-          commerceBaseUrl: env.commerceBaseUrl,
-          cdnAssetBase,
-          currency: env.currency,
-        })
-      )
-      .filter(Boolean),
+    products: normalizeProductList(productsRaw, {
+      storeDomain,
+      commerceBaseUrl: env.commerceBaseUrl,
+      cdnAssetBase,
+      currency: env.currency,
+    }),
     sortByOptions: raw.sort_by_options || [],
   };
 }

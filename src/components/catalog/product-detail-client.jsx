@@ -26,7 +26,7 @@ import { PriceDisplay } from "@/components/shared/price-display";
 import { StockBadge } from "@/components/shared/stock-badge";
 import { useCart } from "@/components/providers/cart-provider";
 import { calculateDiscountPercent } from "@/lib/format";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 export function ProductDetailClient({ product }) {
   const { addItem, isMutating } = useCart();

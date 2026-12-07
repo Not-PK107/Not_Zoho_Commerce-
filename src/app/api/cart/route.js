@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { apiErrorResponse } from "@/lib/api-response";
+import { apiErrorResponse, handleSessionMutation } from "@/lib/api-response";
 import { applyStoreSessionCookie, getStoreSession } from "@/lib/session";
 import {
   addToCart,
@@ -23,53 +23,44 @@ export async function GET() {
   }
 }
 
-export async function POST(request) {
-  try {
-    const body = await request.json();
-    const session = await getStoreSession();
-    const { cart, message, sessionUpdates } = await addToCart(session, {
-      productVariantId: body?.productVariantId,
-      quantity: body?.quantity ?? 1,
-      customFields: body?.customFields,
-    });
-
-    const response = NextResponse.json({ cart, message });
-    applyStoreSessionCookie(response, sessionUpdates);
-    return response;
-  } catch (error) {
-    return apiErrorResponse(error, "Failed to add item to cart.");
-  }
+export function POST(request) {
+  return handleSessionMutation(
+    request,
+    async (body, session) => {
+      const { cart, message, sessionUpdates } = await addToCart(session, {
+        productVariantId: body?.productVariantId,
+        quantity: body?.quantity ?? 1,
+        customFields: body?.customFields,
+      });
+      return { payload: { cart, message }, sessionUpdates };
+    },
+    "Failed to add item to cart."
+  );
 }
 
-export async function PUT(request) {
-  try {
-    const body = await request.json();
-    const session = await getStoreSession();
-    const { cart, message, sessionUpdates } = await updateCartItem(session, {
-      productVariantId: body?.productVariantId,
-      quantity: body?.quantity,
-    });
-
-    const response = NextResponse.json({ cart, message });
-    applyStoreSessionCookie(response, sessionUpdates);
-    return response;
-  } catch (error) {
-    return apiErrorResponse(error, "Failed to update cart item.");
-  }
+export function PUT(request) {
+  return handleSessionMutation(
+    request,
+    async (body, session) => {
+      const { cart, message, sessionUpdates } = await updateCartItem(session, {
+        productVariantId: body?.productVariantId,
+        quantity: body?.quantity,
+      });
+      return { payload: { cart, message }, sessionUpdates };
+    },
+    "Failed to update cart item."
+  );
 }
 
-export async function DELETE(request) {
-  try {
-    const body = await request.json();
-    const session = await getStoreSession();
-    const { cart, message, sessionUpdates } = await removeCartItem(session, {
-      productVariantId: body?.productVariantId,
-    });
-
-    const response = NextResponse.json({ cart, message });
-    applyStoreSessionCookie(response, sessionUpdates);
-    return response;
-  } catch (error) {
-    return apiErrorResponse(error, "Failed to remove item from cart.");
-  }
+export function DELETE(request) {
+  return handleSessionMutation(
+    request,
+    async (body, session) => {
+      const { cart, message, sessionUpdates } = await removeCartItem(session, {
+        productVariantId: body?.productVariantId,
+      });
+      return { payload: { cart, message }, sessionUpdates };
+    },
+    "Failed to remove item from cart."
+  );
 }

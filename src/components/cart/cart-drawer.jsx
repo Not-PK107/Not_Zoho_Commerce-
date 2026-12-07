@@ -32,7 +32,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { formatCurrency } from "@/lib/format";
+import { formatCurrency, isCartItemMaxReached } from "@/lib/format";
 
 export function CartDrawer() {
   const {
@@ -116,12 +116,7 @@ export function CartDrawer() {
                     const productHref = item.productId
                       ? `/products/${item.productId}`
                       : "/products";
-                    const maxReached =
-                      (item.stockAvailable !== null &&
-                        item.quantity >= item.stockAvailable) ||
-                      (item.maximumOrderQuantity !== null &&
-                        item.maximumOrderQuantity !== undefined &&
-                        item.quantity >= item.maximumOrderQuantity);
+                    const maxReached = isCartItemMaxReached(item);
 
                     return (
                       <li

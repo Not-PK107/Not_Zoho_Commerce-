@@ -38,3 +38,13 @@ export function calculateDiscountPercent(sellingPrice, labelPrice) {
   }
   return Math.round(((label - sell) / label) * 100);
 }
+
+export function isCartItemMaxReached(item) {
+  if (!item) return false;
+  return (
+    (item.stockAvailable !== null && item.quantity >= item.stockAvailable) ||
+    (item.maximumOrderQuantity !== null &&
+      item.maximumOrderQuantity !== undefined &&
+      item.quantity >= item.maximumOrderQuantity)
+  );
+}

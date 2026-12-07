@@ -4,7 +4,10 @@ import { getConfigStatus } from "@/lib/env";
 export async function GET() {
   const status = getConfigStatus();
   return NextResponse.json({
-    ok: status.hasAdminOAuth && status.hasSessionSecret,
+    ok:
+      status.hasAdminOAuth &&
+      status.hasStorefrontDomain &&
+      status.hasSessionSecret,
     config: status,
   });
 }

@@ -78,6 +78,8 @@ ZOHO_STORE_DOMAIN=yourstore.zohostore.in
 ZOHO_CURRENCY=INR
 ZOHO_ACCOUNTS_BASE_URL=https://accounts.zoho.in
 ZOHO_COMMERCE_BASE_URL=https://commerce.zoho.in
+ZOHO_CLIENT_ID=your_zoho_client_id
+ZOHO_CLIENT_SECRET=your_zoho_client_secret
 ZOHO_REFRESH_TOKEN=your_zoho_refresh_token
 ```
 
@@ -88,6 +90,8 @@ ZOHO_REFRESH_TOKEN=your_zoho_refresh_token
 | `ZOHO_CURRENCY` | No | Server-only | Store currency code (defaults to `INR`). |
 | `ZOHO_ACCOUNTS_BASE_URL` | No | Server-only | Zoho OAuth base URL (defaults to `https://accounts.zoho.in`). |
 | `ZOHO_COMMERCE_BASE_URL` | No | Server-only | Zoho Commerce base URL (defaults to `https://commerce.zoho.in`). |
+| `ZOHO_CLIENT_ID` | Yes | Server-only | Zoho OAuth 2.0 client ID. |
+| `ZOHO_CLIENT_SECRET` | Yes | Server-only | Zoho OAuth 2.0 client secret. |
 | `ZOHO_REFRESH_TOKEN` | Yes | Server-only | Zoho OAuth 2.0 refresh token (`ZohoCommerce.items.READ,ZohoCommerce.salesorders.READ`). |
 | `SESSION_SECRET` | No | Server-only | Optional secret (16+ chars) to encrypt `zc_store_session`; auto-generated in memory if omitted (recommended for production persistence across restarts). |
 
@@ -126,8 +130,6 @@ npm run start
 - **Multi-Step Checkout (`/checkout`):** Validated contact and shipping address form with Zoho country/state hydration, delivery method selection, promotional coupon application, online **Zoho SecurePay** gateway redirect, and offline/COD order completion.
 - **Order Return Views (`/checkout/success`, `/checkout/cancel`):** Server-side order verification (`verifyOrderById`) and automatic session cart cleanup (`ClearCartOnSuccess`) after completed orders.
 
-
-
 ---
 
 ## Application Workflow & Folder Structure
@@ -157,7 +159,7 @@ npm run start
     │   ├── cart/page.js                  # Full shopping bag page
     │   ├── categories/[id]/page.js       # Category listing page
     │   ├── checkout/                     # Checkout flow + success & cancel return pages
-    │   ├── collections/                  # Collections index & collection detail pages
+    │   ├── collections/                  # Categories index & collection detail pages
     │   ├── products/                     # Catalogue index and [id] detail pages
     │   ├── search/page.js                # Catalog search page
     │   ├── error.js                      # Root error boundary
@@ -178,7 +180,7 @@ npm run start
         ├── zoho/                         # Server-side Zoho OAuth, catalog, cart, checkout, portal, normalizers
         ├── api-response.js               # Standardized JSON error responses
         ├── env.js                        # Server environment reader & config validation
-        ├── format.js                     # INR currency formatter, HTML stripper, discount helper
+        ├── format.js                     # Currency formatter, HTML stripper, discount helper
         ├── session.js                    # AES-256-GCM httpOnly cookie encryption/decryption
         └── utils.js                      # Utility exports (cn)
 ```
@@ -240,7 +242,7 @@ For additional information, refer to the [Zoho Catalyst Documentation](https://d
 ## Troubleshooting
 
 - **`Zoho Commerce Configuration Required` or `ZOHO_CONFIG_MISSING` (`503`):**
-  Open `/api/health` in your browser to see which configuration values are missing. Ensure `ZOHO_ORG_ID`, `ZOHO_STORE_DOMAIN`, and `ZOHO_REFRESH_TOKEN` are set in `.env.local`, then restart `npm run dev`.
+  Open `/api/health` in your browser to see which configuration values are missing. Ensure `ZOHO_ORG_ID`, `ZOHO_STORE_DOMAIN`, `ZOHO_CLIENT_ID`, `ZOHO_CLIENT_SECRET`, and `ZOHO_REFRESH_TOKEN` are set in `.env.local`, then restart `npm run dev`.
 - **`ZOHO_OAUTH_REFRESH_FAILED` (`401` / `502`):**
   Verify that your Zoho OAuth refresh token was generated on the **India data center (`accounts.zoho.in`)** with scopes `ZohoCommerce.items.READ,ZohoCommerce.salesorders.READ`.
 - **Session not persisting across server restarts:**

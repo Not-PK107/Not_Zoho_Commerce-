@@ -55,7 +55,7 @@ export function logZohoCartDebug(level, event, details = {}) {
     console.error("[ZohoCart]", JSON.stringify(payload));
   } else if (level === "warn") {
     console.warn("[ZohoCart]", JSON.stringify(payload));
-  } else {
+  } else if (process.env.NODE_ENV !== "production") {
     console.info("[ZohoCart]", JSON.stringify(payload));
   }
 }
@@ -191,7 +191,8 @@ export async function resolveStoreDomain() {
 
 /**
  * Resolves and caches the Zoho Commerce CDN asset base URL (e.g. `https://lyra.zohoecommerce.com/60096917552`)
- * from the published storefront HTML so product/variant document images load reliably.
+ * from explicit config, the published storefront HTML, or Zoho's default CDN host so product/variant
+ * document images still load even when the hosted Zoho storefront returns 503/blocked.
  */
 export async function resolveCdnAssetBase() {
   if (resolvedCdnBaseCache) {
@@ -199,36 +200,44 @@ export async function resolveCdnAssetBase() {
   }
 
   const env = getServerEnv();
+  if (env.cdnAssetBase) {
+    resolvedCdnBaseCache = env.cdnAssetBase;
+    return resolvedCdnBaseCache;
+  }
+
+  if (!env.orgId) {
+    return "";
+  }
+
   let storeDomain = "";
   try {
     storeDomain = await resolveStoreDomain();
   } catch {
-    return "";
+    storeDomain = "";
   }
 
-  if (!storeDomain || !env.orgId) {
-    return "";
-  }
-
-  try {
-    const res = await fetch(`https://${storeDomain}/`, { cache: "no-store" });
-    if (res.ok) {
-      const html = await res.text();
-      const pattern = new RegExp(
-        `https://[a-z0-9.-]+/${env.orgId}(?=/(?:product-images|variant-images|assets)/)`,
-        "i"
-      );
-      const match = html.match(pattern);
-      if (match?.[0]) {
-        resolvedCdnBaseCache = match[0];
-        return resolvedCdnBaseCache;
+  if (storeDomain) {
+    try {
+      const res = await fetch(`https://${storeDomain}/`, { cache: "no-store" });
+      if (res.ok) {
+        const html = await res.text();
+        const pattern = new RegExp(
+          `https://[a-z0-9.-]+/${env.orgId}(?=/(?:product-images|variant-images|assets)/)`,
+          "i"
+        );
+        const match = html.match(pattern);
+        if (match?.[0]) {
+          resolvedCdnBaseCache = match[0];
+          return resolvedCdnBaseCache;
+        }
       }
+    } catch {
+      // Fall back to default Zoho Commerce CDN base below.
     }
-  } catch {
-    // Fallback handled by normalizer
   }
 
-  return "";
+  resolvedCdnBaseCache = `https://lyra.zohoecommerce.com/${env.orgId}`;
+  return resolvedCdnBaseCache;
 }
 
 /**

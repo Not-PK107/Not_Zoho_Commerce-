@@ -4,6 +4,7 @@ import { Separator } from "@/components/ui/separator";
 export function Footer({
   storeTitle = "Zoho Commerce Store",
   storeDescription = "",
+  currency = "INR",
 }) {
   return (
     <footer className="storefront-surface-footer border-t border-border">
@@ -100,7 +101,10 @@ export function Footer({
           <p>
             &copy; {new Date().getFullYear()} {storeTitle}. All rights reserved.
           </p>
-          <p>Currency: INR (₹) &bull; Powered by Zoho Commerce India.</p>
+          <p>
+            Currency: {currency === "INR" ? "INR (₹)" : currency} &bull; Powered
+            by Zoho Commerce India.
+          </p>
         </div>
       </div>
     </footer>

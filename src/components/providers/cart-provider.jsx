@@ -17,7 +17,6 @@ const EMPTY_CART = {
 
 export function CartProvider({ children }) {
   const [cart, setCart] = React.useState(EMPTY_CART);
-  const [hostedCheckoutUrl, setHostedCheckoutUrl] = React.useState(null);
   const [isLoading, setIsLoading] = React.useState(true);
   const [isMutating, setIsMutating] = React.useState(false);
   const [error, setError] = React.useState(null);
@@ -33,7 +32,6 @@ export function CartProvider({ children }) {
 
   const syncCartState = React.useCallback((data) => {
     if (data?.cart) setCart(data.cart);
-    setHostedCheckoutUrl(data?.hostedCheckoutUrl || null);
   }, []);
 
   const refreshCart = React.useCallback(
@@ -105,7 +103,6 @@ export function CartProvider({ children }) {
             const msg = data?.error?.message || "Could not update cart.";
             if (String(data?.error?.code || "") === "253916") {
               setCart(EMPTY_CART);
-              setHostedCheckoutUrl(null);
             }
             setError(msg);
             return { ok: false, error: msg, code: data?.error?.code };
@@ -149,7 +146,6 @@ export function CartProvider({ children }) {
   const value = React.useMemo(
     () => ({
       cart,
-      hostedCheckoutUrl,
       isLoading,
       isMutating,
       error,
@@ -163,7 +159,6 @@ export function CartProvider({ children }) {
     }),
     [
       cart,
-      hostedCheckoutUrl,
       isLoading,
       isMutating,
       error,

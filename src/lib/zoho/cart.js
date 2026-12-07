@@ -466,11 +466,3 @@ export async function removeCartItem(session = {}, { productVariantId }) {
     }),
   };
 }
-
-export async function getHostedCheckoutRedirectUrl(checkoutUrlPath = "/checkout") {
-  const domain = await resolveStoreDomain();
-  const cleanPath = checkoutUrlPath.startsWith("http")
-    ? checkoutUrlPath
-    : `https://${domain}${checkoutUrlPath.startsWith("/") ? checkoutUrlPath : `/${checkoutUrlPath}`}`;
-  return cleanPath;
-}

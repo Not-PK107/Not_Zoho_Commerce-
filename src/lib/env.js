@@ -21,6 +21,9 @@ export function getServerEnv() {
     currency: (process.env.ZOHO_CURRENCY || "INR").trim().toUpperCase(),
     accountsBaseUrl,
     commerceBaseUrl,
+    cdnAssetBase: (process.env.ZOHO_CDN_ASSET_BASE || "")
+      .trim()
+      .replace(/\/+$/, ""),
     clientId: (process.env.ZOHO_CLIENT_ID || "").trim(),
     clientSecret: (process.env.ZOHO_CLIENT_SECRET || "").trim(),
     refreshToken: (process.env.ZOHO_REFRESH_TOKEN || "").trim(),

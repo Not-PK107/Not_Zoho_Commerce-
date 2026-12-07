@@ -49,9 +49,12 @@ export async function listCategories() {
  */
 export async function getStorefrontCategory(categoryId) {
   const env = getServerEnv();
-  const { data, storeDomain } = await zohoStorefrontFetch(
-    `/storefront/api/v1/categories/${encodeURIComponent(categoryId)}?format=json`
-  );
+  const [{ data, storeDomain }, cdnAssetBase] = await Promise.all([
+    zohoStorefrontFetch(
+      `/storefront/api/v1/categories/${encodeURIComponent(categoryId)}?format=json`
+    ),
+    resolveCdnAssetBase(),
+  ]);
   const categoryRaw = data?.payload?.category || data?.category || data?.payload || {};
   const productsRaw =
     categoryRaw.products || data?.payload?.products || data?.products || [];
@@ -63,6 +66,7 @@ export async function getStorefrontCategory(categoryId) {
         normalizeProduct(p, {
           storeDomain,
           commerceBaseUrl: env.commerceBaseUrl,
+          cdnAssetBase,
           currency: env.currency,
         })
       )
@@ -81,9 +85,12 @@ export async function searchStorefrontProducts(query) {
   }
 
   const env = getServerEnv();
-  const { data, storeDomain } = await zohoStorefrontFetch(
-    `/storefront/api/v1/search-products?q=${encodeURIComponent(trimmed)}`
-  );
+  const [{ data, storeDomain }, cdnAssetBase] = await Promise.all([
+    zohoStorefrontFetch(
+      `/storefront/api/v1/search-products?q=${encodeURIComponent(trimmed)}`
+    ),
+    resolveCdnAssetBase(),
+  ]);
 
   const rawProducts = data?.payload?.products || [];
   return {
@@ -92,6 +99,7 @@ export async function searchStorefrontProducts(query) {
         normalizeProduct(p, {
           storeDomain,
           commerceBaseUrl: env.commerceBaseUrl,
+          cdnAssetBase,
           currency: env.currency,
         })
       )
@@ -206,7 +214,7 @@ export async function listCatalogProducts({
 
   if (categoryId) {
     products = products.filter(
-      (p) => !p.categoryId || String(p.categoryId) === String(categoryId)
+      (p) => String(p.categoryId) === String(categoryId)
     );
   }
 
@@ -312,9 +320,12 @@ export async function getProductById(productId) {
  */
 export async function getCollectionById(collectionId) {
   const env = getServerEnv();
-  const { data, storeDomain } = await zohoStorefrontFetch(
-    `/storefront/api/v1/collections/${encodeURIComponent(collectionId)}?format=json`
-  );
+  const [{ data, storeDomain }, cdnAssetBase] = await Promise.all([
+    zohoStorefrontFetch(
+      `/storefront/api/v1/collections/${encodeURIComponent(collectionId)}?format=json`
+    ),
+    resolveCdnAssetBase(),
+  ]);
   const raw = data?.payload?.collection || data?.collection || data?.payload || {};
   const productsRaw = raw.products || data?.payload?.products || [];
 
@@ -331,6 +342,7 @@ export async function getCollectionById(collectionId) {
         normalizeProduct(p, {
           storeDomain,
           commerceBaseUrl: env.commerceBaseUrl,
+          cdnAssetBase,
           currency: env.currency,
         })
       )

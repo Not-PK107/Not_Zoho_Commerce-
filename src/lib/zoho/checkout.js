@@ -464,6 +464,27 @@ export async function processOfflinePayment(
   };
 }
 
+function normalizeVerifiedOrder(raw, fallbackId) {
+  return {
+    salesorderId: String(raw.salesorder_id || raw.order_id || fallbackId),
+    salesorderNumber: raw.salesorder_number || "",
+    status: raw.order_status || raw.status || "",
+    paymentStatus: raw.payment_status || raw.paid_status || "",
+    date: raw.date || raw.created_time || "",
+    total: Number(raw.total ?? 0),
+    subTotal: Number(raw.sub_total ?? 0),
+    currencyCode: raw.currency_code || "INR",
+    lineItems: Array.isArray(raw.line_items)
+      ? raw.line_items.map((item) => ({
+          name: item.name || "",
+          quantity: Number(item.quantity) || 1,
+          rate: Number(item.rate ?? 0),
+          total: Number(item.item_total ?? 0),
+        }))
+      : [],
+  };
+}
+
 /**
  * Verifies an order server-side against Zoho Commerce (never trusting frontend redirect params alone).
  */
@@ -479,9 +500,13 @@ export async function verifyOrderById(orderId, session = {}) {
         `/portaluser/orders/${encodeURIComponent(id)}`,
         session.portalCookies
       );
-      const order = portalData?.salesorder || portalData?.order || portalData;
-      if (order) {
-        return { verified: true, source: "portal", order };
+      const raw = portalData?.salesorder || portalData?.order || portalData;
+      if (raw) {
+        return {
+          verified: true,
+          source: "portal",
+          order: normalizeVerifiedOrder(raw, id),
+        };
       }
     } catch {
       // Fall through to Admin verification if configured.
@@ -499,24 +524,7 @@ export async function verifyOrderById(orderId, session = {}) {
         return {
           verified: true,
           source: "admin",
-          order: {
-            salesorderId: String(raw.salesorder_id || id),
-            salesorderNumber: raw.salesorder_number || "",
-            status: raw.order_status || raw.status || "",
-            paymentStatus: raw.payment_status || raw.paid_status || "",
-            date: raw.date || raw.created_time || "",
-            total: Number(raw.total ?? 0),
-            subTotal: Number(raw.sub_total ?? 0),
-            currencyCode: raw.currency_code || "INR",
-            lineItems: Array.isArray(raw.line_items)
-              ? raw.line_items.map((item) => ({
-                  name: item.name || "",
-                  quantity: Number(item.quantity) || 1,
-                  rate: Number(item.rate ?? 0),
-                  total: Number(item.item_total ?? 0),
-                }))
-              : [],
-          },
+          order: normalizeVerifiedOrder(raw, id),
         };
       }
     } catch {

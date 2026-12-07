@@ -4,7 +4,8 @@ import { CartProvider } from "@/components/providers/cart-provider";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
 import { CartDrawer } from "@/components/cart/cart-drawer";
-import { getStoreMeta, listCategories } from "@/lib/zoho/catalog";
+import { getServerEnv } from "@/lib/env";
+import { getStoreMeta } from "@/lib/zoho/catalog";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -43,16 +44,12 @@ export async function generateMetadata() {
 }
 
 export default async function RootLayout({ children }) {
-  let categories = [];
+  const { currency } = getServerEnv();
   let storeTitle = "Zoho Commerce Store";
   let storeDescription = "";
 
   try {
-    const [cats, metaRes] = await Promise.all([
-      listCategories().catch(() => []),
-      getStoreMeta().catch(() => null),
-    ]);
-    categories = cats;
+    const metaRes = await getStoreMeta().catch(() => null);
     if (metaRes?.meta?.general?.storeName) {
       storeTitle = metaRes.meta.general.storeName;
     }
@@ -70,12 +67,12 @@ export default async function RootLayout({ children }) {
     >
       <body className="storefront-canvas flex min-h-full flex-col">
         <CartProvider>
-          <Header storeTitle={storeTitle} categories={categories} />
+          <Header storeTitle={storeTitle} />
           <main className="flex-1">{children}</main>
           <Footer
             storeTitle={storeTitle}
             storeDescription={storeDescription}
-            categories={categories}
+            currency={currency}
           />
           <CartDrawer />
         </CartProvider>

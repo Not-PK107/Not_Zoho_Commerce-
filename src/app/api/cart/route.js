@@ -4,7 +4,6 @@ import { applyStoreSessionCookie, getStoreSession } from "@/lib/session";
 import {
   addToCart,
   getCart,
-  getHostedCheckoutRedirectUrl,
   removeCartItem,
   updateCartItem,
 } from "@/lib/zoho/cart";
@@ -13,11 +12,8 @@ export async function GET() {
   try {
     const session = await getStoreSession();
     const { cart, sessionUpdates } = await getCart(session);
-    const hostedCheckoutUrl = cart.checkoutUrl
-      ? await getHostedCheckoutRedirectUrl(cart.checkoutUrl).catch(() => null)
-      : null;
 
-    const response = NextResponse.json({ cart, hostedCheckoutUrl });
+    const response = NextResponse.json({ cart });
     if (sessionUpdates) {
       applyStoreSessionCookie(response, sessionUpdates);
     }
@@ -36,11 +32,8 @@ export async function POST(request) {
       quantity: body?.quantity ?? 1,
       customFields: body?.customFields,
     });
-    const hostedCheckoutUrl = await getHostedCheckoutRedirectUrl(
-      cart.checkoutUrl
-    ).catch(() => null);
 
-    const response = NextResponse.json({ cart, message, hostedCheckoutUrl });
+    const response = NextResponse.json({ cart, message });
     applyStoreSessionCookie(response, sessionUpdates);
     return response;
   } catch (error) {
@@ -56,11 +49,8 @@ export async function PUT(request) {
       productVariantId: body?.productVariantId,
       quantity: body?.quantity,
     });
-    const hostedCheckoutUrl = await getHostedCheckoutRedirectUrl(
-      cart.checkoutUrl
-    ).catch(() => null);
 
-    const response = NextResponse.json({ cart, message, hostedCheckoutUrl });
+    const response = NextResponse.json({ cart, message });
     applyStoreSessionCookie(response, sessionUpdates);
     return response;
   } catch (error) {
@@ -75,11 +65,8 @@ export async function DELETE(request) {
     const { cart, message, sessionUpdates } = await removeCartItem(session, {
       productVariantId: body?.productVariantId,
     });
-    const hostedCheckoutUrl = await getHostedCheckoutRedirectUrl(
-      cart.checkoutUrl
-    ).catch(() => null);
 
-    const response = NextResponse.json({ cart, message, hostedCheckoutUrl });
+    const response = NextResponse.json({ cart, message });
     applyStoreSessionCookie(response, sessionUpdates);
     return response;
   } catch (error) {

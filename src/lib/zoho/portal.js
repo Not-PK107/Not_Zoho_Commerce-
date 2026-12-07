@@ -87,22 +87,3 @@ export async function requestPortalOrderReturn(
     },
   });
 }
-
-export async function updatePortalAddress(session = {}, addressId, payload) {
-  return zohoPortalFetch(
-    `/portaluser/address/${encodeURIComponent(addressId)}`,
-    session.portalCookies,
-    {
-      method: "POST",
-      body: payload,
-    }
-  );
-}
-
-export async function setDefaultPortalAddress(session = {}, addressId) {
-  return zohoPortalFetch(
-    `/portaluser/address/${encodeURIComponent(addressId)}/default`,
-    session.portalCookies,
-    { method: "POST" }
-  );
-}

@@ -206,7 +206,10 @@ export default async function AccountPage() {
                           )}
                           {order.total !== undefined && (
                             <span className="font-semibold tabular-nums">
-                              {formatCurrency(order.total, "INR")}
+                              {formatCurrency(
+                                order.total,
+                                order.currency_code || "INR"
+                              )}
                             </span>
                           )}
                           <Link

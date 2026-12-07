@@ -81,7 +81,10 @@ export default async function OrderDetailPage({ params }) {
                     </p>
                   </div>
                   <span className="font-medium tabular-nums">
-                    {formatCurrency(item.item_total ?? item.rate ?? 0, "INR")}
+                    {formatCurrency(
+                      item.item_total ?? item.rate ?? 0,
+                      order.currency_code || "INR"
+                    )}
                   </span>
                 </div>
               ))}
@@ -90,7 +93,7 @@ export default async function OrderDetailPage({ params }) {
               <div className="flex justify-between border-t border-border pt-4 text-base font-semibold">
                 <span>Total</span>
                 <span className="tabular-nums">
-                  {formatCurrency(order.total, "INR")}
+                  {formatCurrency(order.total, order.currency_code || "INR")}
                 </span>
               </div>
             )}

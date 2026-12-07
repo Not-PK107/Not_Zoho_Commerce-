@@ -55,7 +55,10 @@ export function ProductDetailClient({ product }) {
     ];
     const seen = new Set();
     return merged.filter((img) => {
-      if (!img?.url || seen.has(img.url)) return false;
+      if (!img?.url) return false;
+      const dedupeKey = img.id ? `id:${img.id}` : img.url;
+      if (seen.has(dedupeKey) || seen.has(img.url)) return false;
+      seen.add(dedupeKey);
       seen.add(img.url);
       return true;
     });

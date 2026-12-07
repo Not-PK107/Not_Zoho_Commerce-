@@ -8,11 +8,13 @@ import {
 } from "@/components/ui/empty";
 import { ProductCard } from "@/components/catalog/product-card";
 import { StorefrontError } from "@/components/shared/state-views";
+import { getServerEnv } from "@/lib/env";
 import { getStoreMeta, listCatalogProducts } from "@/lib/zoho/catalog";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
+  const { currency } = getServerEnv();
   let products = [];
   let storeName = "Zoho Commerce Store";
   let storeDescription = "";
@@ -41,7 +43,8 @@ export default async function HomePage() {
         <div className="storefront-container">
           <div className="max-w-3xl space-y-5">
             <p className="storefront-kicker">
-              Live Storefront &bull; INR (₹)
+              Live Storefront &bull;{" "}
+              {currency === "INR" ? "INR (₹)" : currency}
             </p>
             <h1 className="storefront-heading text-4xl font-semibold sm:text-5xl">
               {storeName}

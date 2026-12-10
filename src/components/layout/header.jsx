@@ -24,6 +24,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { useCart } from "@/components/providers/cart-provider";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { cn } from "@/lib/utils";
 
 export function Header({ storeTitle = "Zoho Commerce Store" }) {
@@ -230,6 +231,8 @@ export function Header({ storeTitle = "Zoho Commerce Store" }) {
               </form>
             </DialogContent>
           </Dialog>
+
+          <ThemeToggle />
 
           <Link
             href="/account"
